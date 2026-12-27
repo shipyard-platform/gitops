@@ -1,0 +1,70 @@
+# Canonical non-sensitive resource declaration for xworkmate-remote-desktop.svc.plus.
+# Runtime IP addresses, instance IDs, and secret values MUST NOT be stored here;
+# runtime facts belong in IaC/CMDB outputs and secrets belong in Vault.
+apiVersion: gitops.svc.plus/v1alpha1
+kind: GCPWorkloadNamespace
+metadata:
+  name: xworkmate-remote-desktop
+  environment: prod
+  provider: gcp
+  management_mode: existing-selfhost
+spec:
+  gcp_account_ref: astral3100@gmail.com
+  project_id: project-16efb8c4-6313-4ec4-a2c
+  region: asia-northeast1
+  zone: asia-northeast1-a
+  state_project: svc.plus
+  workspace: xworkmate-remote-desktop
+  state_namespace: xworkmate-remote-desktop
+  lifecycle: persistent
+  destroy_policy: never
+  dns:
+    zone: svc.plus
+    record_name: xworkmate-remote-desktop.svc.plus
+    record_type: A
+    proxied: false
+    ttl: 300
+    target_source: iac-runtime-cmdb
+  firewall:
+    ingress_allowed_tcp:
+      - 22
+      - 80
+      - 443
+    ingress_allowed_udp: []
+    notes: >-
+      Public exposure restricted strictly to TCP 22/80/443.
+      All backend ports (8787, 8090, 3000) bind strictly to 127.0.0.1 loopback.
+      No custom UDP media port range (50000-50050) is publicly opened.
+  resources:
+    vms:
+      - name: xworkmate-remote-desktop
+        zone: asia-northeast1-a
+        machine_type: e2-medium
+        vcpu: 2
+        memory_gb: 4
+        swap_gb: 4
+        boot_disk_gb: 20
+        boot_disk_type: pd-ssd
+        os_image: ubuntu-24.04-lts
+        runtimes:
+          node_major: 24
+          docker: true
+        public_ip: true
+        inventory_groups:
+          - xworkmate_remote_desktop
+          - prod
+          - gcp_cloud
+        labels:
+          owner: xworkmate
+          workload: xworkmate-remote-desktop
+          environment: prod
+          edge_proxy: fluxgate
+  topology_ref: topology/prod/selfhost/xworkmate-remote-desktop.yaml
+  delivery:
+    playbook: deploy_xworkmate_remote_desktop.yml
+    pull_playbook: pull_xworkmate_remote_desktop.yml
+    pull_timer: ansible-pull-xworkmate-remote-desktop.timer
+  secret_refs:
+    bridge_env: vault://kv/data/prod/xworkmate-remote-desktop/bridge
+    remote_desktop_token: vault://kv/data/prod/xworkmate-remote-desktop/ai-desktop#xrd_token
+    dsh_web_env: vault://kv/data/prod/xworkmate-remote-desktop/web
