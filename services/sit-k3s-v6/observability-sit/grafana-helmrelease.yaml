@@ -5,7 +5,7 @@ metadata:
   namespace: observability-sit
 spec:
   interval: 10m
-  url: oci://ghcr.io/ai-workspace-infra/grafana
+  url: oci://ghcr.io/shipyard-platform/grafana
   ref:
     digest: sha256:da43e6c43dd0b874289d5a308f3839e83a47aaf463ae205b87258b46c3442169
   layerSelector:

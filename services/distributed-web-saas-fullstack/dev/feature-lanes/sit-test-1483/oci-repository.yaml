@@ -5,7 +5,7 @@ metadata:
   namespace: feature-sit-test-1483-sit
 spec:
   interval: 10m
-  url: oci://ghcr.io/ai-workspace-infra/distributed-web-saas-fullstack
+  url: oci://ghcr.io/shipyard-platform/distributed-web-saas-fullstack
   ref:
     digest: sha256:45c2f15ab10499d7a44dc59a844246283db7bd26ff748a4b21e2207f2e749ffe
   layerSelector:

@@ -5,7 +5,7 @@ metadata:
   namespace: observability-sit-sit
 spec:
   interval: 10m
-  url: oci://ghcr.io/ai-workspace-infra/observability-stack
+  url: oci://ghcr.io/shipyard-platform/observability-stack
   ref:
     digest: sha256:5773f62a8c0df0235891a2c778cffcd535e29534c254caaf72d573406dce60cf
   layerSelector:
