@@ -31,6 +31,9 @@ spec:
                 name: web-saas-accounts
               spec:
                 template:
+                  metadata:
+                    annotations:
+                      delivery.svc.plus/rollout-revision: "20261227-bridge-pepper"
                   spec:
                     volumes:
                       - name: accounts-controller-config
