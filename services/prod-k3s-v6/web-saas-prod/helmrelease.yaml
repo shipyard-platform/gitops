@@ -97,7 +97,7 @@ spec:
                           - name: APPLE_OAUTH_IOS_BUNDLE_ID
                             value: plus.svc.xconnect
                           - name: ALLOWED_ORIGINS
-                            value: https://appleid.apple.com,https://xworkmate-remote-desktop.svc.plus
+                            value: https://appleid.apple.com,https://xworkmate-remote-desktop.svc.plus,https://xworkmate.svc.plus
                           - name: CONFIG_TEMPLATE
                             value: /var/run/accounts-controller-config/account.yaml
                           - name: CONFIG_PATH
@@ -121,7 +121,7 @@ spec:
                 template:
                   metadata:
                     annotations:
-                      delivery.svc.plus/rollout-revision: "20261227-sso-cors-remote-desktop"
+                      delivery.svc.plus/rollout-revision: "20261227-accounts-xworkmate-cors-oauth"
                   spec:
                     containers:
                       - name: console
@@ -301,7 +301,7 @@ spec:
       workload:
         replicas: 0
         env:
-          IMAGE: ghcr.io/shipyard-kit/accounts:sha-f8c89a96c3939a144cb4249bc6d70361bc143aff@sha256:d0ac2e1a9b4573cef48f208e41e6eda16c1c45aea86b4827d332c9568e5ec462
+          IMAGE: ghcr.io/shipyard-kit/accounts:sha-23fc75f86016a108943ab4577b262cf5f833e153@sha256:5c2a2454df0ac0303a77b733c705dd88b2d68219d9beb103afbc0b9d7f8bc984
           DB_HOST: postgresql-postgresql.postgresql-prod.svc.cluster.local
           DB_PORT: '5432'
           POSTGRES_USER: postgres
@@ -327,7 +327,7 @@ spec:
         - accounts-db-runtime
         - accounts-bootstrap
         - accounts-stripe
-        image: ghcr.io/shipyard-kit/accounts:sha-f8c89a96c3939a144cb4249bc6d70361bc143aff@sha256:d0ac2e1a9b4573cef48f208e41e6eda16c1c45aea86b4827d332c9568e5ec462
+        image: ghcr.io/shipyard-kit/accounts:sha-23fc75f86016a108943ab4577b262cf5f833e153@sha256:5c2a2454df0ac0303a77b733c705dd88b2d68219d9beb103afbc0b9d7f8bc984
         probes:
           startupProbe:
             httpGet:
