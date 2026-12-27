@@ -121,7 +121,7 @@ spec:
                 template:
                   metadata:
                     annotations:
-                      delivery.svc.plus/rollout-revision: "20261227-accounts-xworkmate-cors-oauth"
+                      delivery.svc.plus/rollout-revision: "20261227-shared-tenant-bridge-url"
                   spec:
                     containers:
                       - name: console
@@ -203,6 +203,8 @@ spec:
                             value: observability
                           - name: FRONTEND_IMAGE
                             value: ghcr.io/shipyard-kit/console:sha-9d6a1bfad6d537063de088a9a79af7e82d8b4bf3@sha256:b45877dfaf878bc2a15796acadfc0f4d4c4f4686b8c3a904367cc53bf7584c94
+                          - name: BRIDGE_SERVER_URL
+                            value: https://xworkmate-remote-desktop.svc.plus
                           - name: NEXT_TELEMETRY_DISABLED
                             value: "1"
                           - name: NODE_OPTIONS
@@ -309,6 +311,7 @@ spec:
           DB_MAX_OPEN_CONNS: "8"
           DB_MAX_IDLE_CONNS: "2"
           XWORKMATE_SHARED_TENANT_DOMAIN: svc.plus
+          XWORKMATE_SHARED_TENANT_DOMAINS: svc.plus,console.svc.plus,xworkmate.svc.plus,xworkmate-remote-desktop.svc.plus,accounts.svc.plus
           SUBSCRIPTION_GRACE_PERIOD: "72h"
           ACCOUNTS_ENABLE_LEGACY_AGENT_SERVER_ROUTES: "false"
           ACCOUNTS_ENABLE_LEGACY_MARKETING_EMAIL_ROUTES: "true"
