@@ -205,7 +205,7 @@ spec:
                           - name: OBSERVABILITY_AUTH_USERNAME
                             value: observability
                           - name: FRONTEND_IMAGE
-                            value: ghcr.io/shipyard-kit/console:sha-9d6a1bfad6d537063de088a9a79af7e82d8b4bf3@sha256:b45877dfaf878bc2a15796acadfc0f4d4c4f4686b8c3a904367cc53bf7584c94
+                            value: ghcr.io/shipyard-kit/console:sha-9ee4ec9fca9cb6c79f8e6fc81d483ed1c96337ce@sha256:027ee78fc6df6ffc6967c979dec4ca8736e287c43586dfccd0d2529d69cd97ce
                           - name: BRIDGE_SERVER_URL
                             value: https://xworkmate-remote-desktop.svc.plus
                           - name: NEXT_TELEMETRY_DISABLED
@@ -278,7 +278,7 @@ spec:
       deploymentProfile: single-container
       singleContainer:
         replicas: 0
-        image: ghcr.io/shipyard-kit/console:sha-9d6a1bfad6d537063de088a9a79af7e82d8b4bf3@sha256:b45877dfaf878bc2a15796acadfc0f4d4c4f4686b8c3a904367cc53bf7584c94
+        image: ghcr.io/shipyard-kit/console:sha-9ee4ec9fca9cb6c79f8e6fc81d483ed1c96337ce@sha256:027ee78fc6df6ffc6967c979dec4ca8736e287c43586dfccd0d2529d69cd97ce
         resources:
           requests: {cpu: 100m, memory: 256Mi}
           limits: {cpu: 500m, memory: 512Mi}
