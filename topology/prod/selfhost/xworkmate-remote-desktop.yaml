@@ -239,4 +239,31 @@ spec:
       max_http_header_size: 131072
       memory_max: 1800M
       health_path: /api/mobile/v1/health
-      expected_unauth_root_status: 401
+      expected_unauth_root_status: 302
+      reverse_sso: true
+      workspaces_root: /mnt/xworkmate
+      llm_gateway_url: http://127.0.0.1:4000
+    juicefs:
+      systemd_unit: xworkmate-juicefs.service
+      binary_path: /usr/local/bin/juicefs
+      volume_name: xworkmate-workspaces
+      mount_point: /mnt/xworkmate
+      storage_backend: cloudflare-r2
+      cache_dir: /dev/shm/jfs-cache
+      cache_size_mib: 256
+      writeback: false
+      backup_meta_interval: 10m
+      metrics_listen: 127.0.0.1:9567
+      memory_max: 384M
+      env_file: /etc/xworkmate/juicefs.env
+      secret_ref: vault://kv/data/prod/platform/storage/cloudflare-r2
+    litellm_rs:
+      systemd_unit: litellm-rs.service
+      repository: https://github.com/shipyard-products/litellm-rs
+      binary_path: /usr/local/bin/litellm-rs
+      listen: 127.0.0.1:4000
+      upstreams_config: /etc/xworkmate/litellm-rs-upstreams.yaml
+      env_file: /etc/xworkmate/litellm-rs.env
+      memory_max: 256M
+      health_path: /health
+      deployment_mode: colocated-detachable
