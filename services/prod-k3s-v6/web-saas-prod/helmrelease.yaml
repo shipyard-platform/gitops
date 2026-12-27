@@ -121,7 +121,7 @@ spec:
                 template:
                   metadata:
                     annotations:
-                      delivery.svc.plus/rollout-revision: "20261226-nginx-ping-microcache"
+                      delivery.svc.plus/rollout-revision: "20261227-portal-kernel-homepage-phase1"
                   spec:
                     containers:
                       - name: console
@@ -202,7 +202,7 @@ spec:
                           - name: OBSERVABILITY_AUTH_USERNAME
                             value: observability
                           - name: FRONTEND_IMAGE
-                            value: ghcr.io/shipyard-kit/console:sha-1eebcb73b4bf31f22b94b965845982c3c5fe4cbf@sha256:176ed20b21e702c9eabac4e56b552a830ced2771f50875bb5e7bd82b95e0d790
+                            value: ghcr.io/shipyard-kit/console:sha-600848b03276cd5e03662a6a405e1865bc61f70c@sha256:51d3e9472bc2139fa5d8c4d8fe03932ddf6e66580bc11cd8198f30e989233127
                           - name: NEXT_TELEMETRY_DISABLED
                             value: "1"
                           - name: NODE_OPTIONS
@@ -273,7 +273,7 @@ spec:
       deploymentProfile: single-container
       singleContainer:
         replicas: 0
-        image: ghcr.io/shipyard-kit/console:sha-1eebcb73b4bf31f22b94b965845982c3c5fe4cbf@sha256:176ed20b21e702c9eabac4e56b552a830ced2771f50875bb5e7bd82b95e0d790
+        image: ghcr.io/shipyard-kit/console:sha-600848b03276cd5e03662a6a405e1865bc61f70c@sha256:51d3e9472bc2139fa5d8c4d8fe03932ddf6e66580bc11cd8198f30e989233127
         resources:
           requests: {cpu: 100m, memory: 256Mi}
           limits: {cpu: 500m, memory: 512Mi}
