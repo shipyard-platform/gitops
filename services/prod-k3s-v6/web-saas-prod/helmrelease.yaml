@@ -121,7 +121,7 @@ spec:
                 template:
                   metadata:
                     annotations:
-                      delivery.svc.plus/rollout-revision: "20261227-portal-kernel-homepage-phase1"
+                      delivery.svc.plus/rollout-revision: "20261227-sso-cors-remote-desktop"
                   spec:
                     containers:
                       - name: console
@@ -202,7 +202,7 @@ spec:
                           - name: OBSERVABILITY_AUTH_USERNAME
                             value: observability
                           - name: FRONTEND_IMAGE
-                            value: ghcr.io/shipyard-kit/console:sha-0d74a84837d7b7590768bd646a712fb8fbe354a0@sha256:ccd5f9a96caea26305b74bd786f1c562406abe44e8163e2f9f821117db73c1f9
+                            value: ghcr.io/shipyard-kit/console:sha-9d6a1bfad6d537063de088a9a79af7e82d8b4bf3@sha256:b45877dfaf878bc2a15796acadfc0f4d4c4f4686b8c3a904367cc53bf7584c94
                           - name: NEXT_TELEMETRY_DISABLED
                             value: "1"
                           - name: NODE_OPTIONS
@@ -273,7 +273,7 @@ spec:
       deploymentProfile: single-container
       singleContainer:
         replicas: 0
-        image: ghcr.io/shipyard-kit/console:sha-0d74a84837d7b7590768bd646a712fb8fbe354a0@sha256:ccd5f9a96caea26305b74bd786f1c562406abe44e8163e2f9f821117db73c1f9
+        image: ghcr.io/shipyard-kit/console:sha-9d6a1bfad6d537063de088a9a79af7e82d8b4bf3@sha256:b45877dfaf878bc2a15796acadfc0f4d4c4f4686b8c3a904367cc53bf7584c94
         resources:
           requests: {cpu: 100m, memory: 256Mi}
           limits: {cpu: 500m, memory: 512Mi}
@@ -301,7 +301,7 @@ spec:
       workload:
         replicas: 0
         env:
-          IMAGE: ghcr.io/shipyard-kit/accounts:sha-6477cc73b34e044e2420e61d8bedc6bc5e16d5d4@sha256:fc3337b5274125e725b1c2e9bde41c57e408c54d45c59bcef9d52ab13024726e
+          IMAGE: ghcr.io/shipyard-kit/accounts:sha-f8c89a96c3939a144cb4249bc6d70361bc143aff@sha256:d0ac2e1a9b4573cef48f208e41e6eda16c1c45aea86b4827d332c9568e5ec462
           DB_HOST: postgresql-postgresql.postgresql-prod.svc.cluster.local
           DB_PORT: '5432'
           POSTGRES_USER: postgres
@@ -327,7 +327,7 @@ spec:
         - accounts-db-runtime
         - accounts-bootstrap
         - accounts-stripe
-        image: ghcr.io/shipyard-kit/accounts:sha-6477cc73b34e044e2420e61d8bedc6bc5e16d5d4@sha256:fc3337b5274125e725b1c2e9bde41c57e408c54d45c59bcef9d52ab13024726e
+        image: ghcr.io/shipyard-kit/accounts:sha-f8c89a96c3939a144cb4249bc6d70361bc143aff@sha256:d0ac2e1a9b4573cef48f208e41e6eda16c1c45aea86b4827d332c9568e5ec462
         probes:
           startupProbe:
             httpGet:
