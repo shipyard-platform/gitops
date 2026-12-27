@@ -29,14 +29,14 @@ kv/<env>/services/ai-gateway/
 └── providers/
     ├── google-aistudio               # Google AI Studio API key (aistudio.google.com)
     ├── openai                        # OpenAI API key (project-scoped service account recommended)
-    ├── aws-bedrock-claude            # AWS Enterprise Claude Code (Amazon Bedrock ONLY — direct Anthropic API keys rejected)
     └── deepseek                      # DeepSeek official API key
 ```
 
-One provider per path minimizes blast radius during rotation or revocation. **Claude models and
-Claude Code are strictly restricted to AWS Enterprise Bedrock (`providers/aws-bedrock-claude`);
-direct Anthropic official API keys (`providers/anthropic`) are unsupported, rejected by policy,
-and explicitly denied in Vault ACLs.** Every path is configured with `max_versions=10`.
+One provider per path minimizes blast radius during rotation or revocation. **Strict No Claude
+policy: neither direct Anthropic official API keys (`providers/anthropic`) nor AWS Bedrock
+Claude (`providers/aws-bedrock-claude`) are permitted under `ai-gateway`; both paths are
+permanently removed and explicitly denied in Vault ACLs.** Every path is configured with
+`max_versions=10`.
 
 ### Field schemas
 
@@ -69,29 +69,6 @@ and explicitly denied in Vault ACLs.** Every path is configured with `max_versio
 | `rotated_at` | Recommended | `""` (ISO-8601) | Last rotation timestamp |
 | `status` | Yes | `pending_key` → `active` | Lifecycle marker |
 
-#### `kv/<env>/services/ai-gateway/providers/aws-bedrock-claude`
-
-Supports `auth_mode`: `bedrock_api_key` (Bearer token), `iam_static` (dedicated least-privilege
-IAM user with `bedrock:InvokeModel*` only), or `sts_assume_role` (preferred for production OIDC
-workload identity).
-
-| Key | Required | Default / Example | Description |
-| --- | --- | --- | --- |
-| `auth_mode` | Yes | `bedrock_api_key` | `bedrock_api_key` \| `iam_static` \| `sts_assume_role` |
-| `aws_region` | Yes | `us-east-1` | Bedrock region with Claude inference profile enabled |
-| `aws_account_id` | Recommended | `""` | 12-digit enterprise AWS account ID |
-| `bedrock_bearer_token` | When `bedrock_api_key` | `""` | Maps to `AWS_BEARER_TOKEN_BEDROCK` |
-| `aws_access_key_id` | When `iam_static` | `""` | Least-privilege IAM access key ID |
-| `aws_secret_access_key` | When `iam_static` | `""` | Least-privilege IAM secret access key |
-| `aws_role_arn` | When `sts_assume_role` | `""` | IAM Role ARN for STS assumption |
-| `default_model_id` | Yes | `global.anthropic.claude-sonnet-4-5-20250929-v1:0` | Bedrock Inference Profile ID |
-| `small_fast_model_id` | Optional | `""` | Fast auxiliary model Inference Profile ID |
-| `claude_code_use_bedrock` | Yes | `1` | Maps to `CLAUDE_CODE_USE_BEDROCK=1` |
-| `owner` | Yes | `platform-ops` | Secret owner team |
-| `rotation_interval_days` | Yes | `60` | Target rotation cadence (30–60d for static keys) |
-| `rotated_at` | Recommended | `""` (ISO-8601) | Last rotation timestamp |
-| `status` | Yes | `pending_key` → `active` | Lifecycle marker |
-
 #### `kv/<env>/services/ai-gateway/providers/deepseek`
 
 | Key | Required | Default / Example | Description |
@@ -120,8 +97,8 @@ workload identity).
 
 | Policy | Consumer | Scope |
 | --- | --- | --- |
-| `prod-litellm-rs-reader` | `litellm-rs` runtime node / workload identity | Exact `read` on the 5 `kv/data/prod/services/ai-gateway/...` paths only (no `list`, no wildcards, explicit `deny` on `providers/anthropic`) |
-| `prod-ai-gateway-secrets-admin` | Secret owner / protected rotation job | `create`, `update`, `read`, `list` under `kv/{data,metadata}/prod/services/ai-gateway/*` (no `destroy`/`delete`, explicit `deny` on `providers/anthropic`) |
+| `prod-litellm-rs-reader` | `litellm-rs` runtime node / workload identity | Exact `read` on the 4 `kv/data/prod/services/ai-gateway/...` paths only (no `list`, no wildcards, explicit `deny` on `providers/anthropic` and `providers/aws-bedrock-claude`) |
+| `prod-ai-gateway-secrets-admin` | Secret owner / protected rotation job | `create`, `update`, `read`, `list` under `kv/{data,metadata}/prod/services/ai-gateway/*` (no `destroy`/`delete`, explicit `deny` on `providers/anthropic` and `providers/aws-bedrock-claude`) |
 | `prod-ai-gateway-secrets-auditor` | Security / compliance audit | `read`, `list` on `kv/metadata/prod/services/ai-gateway/*` only (no plaintext `kv/data/*`) |
 
 ```hcl
@@ -135,13 +112,13 @@ path "kv/data/prod/services/ai-gateway/providers/google-aistudio" {
 path "kv/data/prod/services/ai-gateway/providers/openai" {
   capabilities = ["read"]
 }
-path "kv/data/prod/services/ai-gateway/providers/aws-bedrock-claude" {
-  capabilities = ["read"]
-}
 path "kv/data/prod/services/ai-gateway/providers/deepseek" {
   capabilities = ["read"]
 }
 path "kv/data/prod/services/ai-gateway/providers/anthropic" {
+  capabilities = ["deny"]
+}
+path "kv/data/prod/services/ai-gateway/providers/aws-bedrock-claude" {
   capabilities = ["deny"]
 }
 
@@ -156,6 +133,12 @@ path "kv/data/prod/services/ai-gateway/providers/anthropic" {
   capabilities = ["deny"]
 }
 path "kv/metadata/prod/services/ai-gateway/providers/anthropic" {
+  capabilities = ["deny"]
+}
+path "kv/data/prod/services/ai-gateway/providers/aws-bedrock-claude" {
+  capabilities = ["deny"]
+}
+path "kv/metadata/prod/services/ai-gateway/providers/aws-bedrock-claude" {
   capabilities = ["deny"]
 }
 
@@ -176,11 +159,6 @@ Rendered by Ansible / External Secrets Operator to `0600 root:root`:
 | `UPSTREAM_GOOGLE_AISTUDIO_API_KEY` | `kv/prod/services/ai-gateway/providers/google-aistudio#api_key` |
 | `UPSTREAM_OPENAI_API_KEY` | `kv/prod/services/ai-gateway/providers/openai#api_key` |
 | `UPSTREAM_DEEPSEEK_API_KEY` | `kv/prod/services/ai-gateway/providers/deepseek#api_key` |
-| `AWS_REGION` | `kv/prod/services/ai-gateway/providers/aws-bedrock-claude#aws_region` |
-| `AWS_BEARER_TOKEN_BEDROCK` | `kv/prod/services/ai-gateway/providers/aws-bedrock-claude#bedrock_bearer_token` |
-| `AWS_ACCESS_KEY_ID` | `kv/prod/services/ai-gateway/providers/aws-bedrock-claude#aws_access_key_id` |
-| `AWS_SECRET_ACCESS_KEY` | `kv/prod/services/ai-gateway/providers/aws-bedrock-claude#aws_secret_access_key` |
-| `CLAUDE_CODE_USE_BEDROCK` | `kv/prod/services/ai-gateway/providers/aws-bedrock-claude#claude_code_use_bedrock` |
 
 ### Safe population, rotation & revocation
 
