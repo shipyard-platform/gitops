@@ -78,7 +78,7 @@ spec:
     flux_kustomization: environments/clusters/prod-web-saas-k3s-v5/platform-observability-kustomization.yaml
     helm_release_manifest: services/platform-observability/prod/release.yaml
     helm_release_name: platform-observability
-    oci_repository_url: oci://ghcr.io/ai-workspace-infra/observability-stack
+    oci_repository_url: oci://ghcr.io/shipyard-platform/observability-stack
     chart_digest: "sha256:6c9edd8ad04a06ec73ea0a6967e6653c4e1f1048487b88c7e5e9a43c077f7174"
     artifacts_chart_source_path: oci/charts/open-platform/charts/observability-stack
     imported_bundle_sha256: 2c794b9563d6399705b813f9b1c41877c611c3288d53b51fe3429a53324a8c53

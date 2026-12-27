@@ -133,4 +133,4 @@ spec:
     operation: copy
   ref:
     digest: sha256:8f8db066583002eb8146b2103ab02cbbe1f2a5b786605d66542dc51ab60a010f
-  url: oci://ghcr.io/ai-workspace-infra/web-saas-fullstack
+  url: oci://ghcr.io/shipyard-platform/web-saas-fullstack

@@ -5,7 +5,7 @@ metadata:
   namespace: feature-xconnect-referral-sit
 spec:
   interval: 10m0s
-  url: oci://ghcr.io/ai-workspace-infra/distributed-web-saas-fullstack
+  url: oci://ghcr.io/shipyard-platform/distributed-web-saas-fullstack
   ref:
     digest: sha256:62b776fbc79ba471fa51fd0887fbb282b9603db0c1e199409ceb6f6c2b42a286
   layerSelector:

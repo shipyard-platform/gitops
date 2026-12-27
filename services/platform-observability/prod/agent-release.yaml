@@ -6,7 +6,7 @@ metadata:
 spec:
   interval: 5m
   suspend: false
-  url: oci://ghcr.io/ai-workspace-infra/observability-agent
+  url: oci://ghcr.io/shipyard-platform/observability-agent
   ref:
     digest: sha256:4095ed924194c7a91aaa2ad00dd21cec3ccfdcd4c342951ac95aec56fe041f12
   layerSelector:

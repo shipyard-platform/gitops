@@ -5,7 +5,7 @@ metadata:
   namespace: platform-mcp-sit
 spec:
   interval: 10m
-  url: oci://ghcr.io/ai-workspace-infra/platform-mcp
+  url: oci://ghcr.io/shipyard-platform/platform-mcp
   ref:
     digest: sha256:e4f7538b25df05af2e798acddf7a764d12bb0c07033b5806269fc92c14298594
   layerSelector:
