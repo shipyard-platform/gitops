@@ -29,6 +29,8 @@ spec:
     public_udp_ports: []
   delivery:
     runtime: systemd
+    deployment_mode: systemd-only
+    docker_required: false
     resource_ref: resources/svc.plus/prod/gcp/xworkmate-remote-desktop.yaml
     playbook: deploy_xworkmate_remote_desktop.yml
     pull_playbook: pull_xworkmate_remote_desktop.yml
@@ -46,6 +48,8 @@ spec:
     - caddy
     - mausbot
     - openclaw
+    - docker
+    - containerd
   edge_proxy:
     component: fluxgate
     version: v0.2.2

@@ -48,7 +48,8 @@ spec:
         os_image: ubuntu-24.04-lts
         runtimes:
           node_major: 24
-          docker: true
+          docker: false
+          deployment_mode: systemd-only
         public_ip: true
         inventory_groups:
           - xworkmate_remote_desktop
