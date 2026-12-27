@@ -94,6 +94,13 @@ spec:
           - /acp
           - /acp/*
           - /api/ping
+          - /api/v1/namespaces
+          - /api/v1/namespaces/*
+          - /api/v1/sessions
+          - /api/v1/sessions/*
+          - /api/v1/agent/*
+          - /api/v1/tasks
+          - /api/v1/tasks/*
         action: reverse_proxy
         upstream: http://127.0.0.1:8787
         flush_interval: -1
@@ -101,7 +108,8 @@ spec:
         paths:
           - /api/v1/desktop/*
           - /api/v1/devices*
-          - /api/v1/session*
+          - /api/v1/session
+          - /api/v1/session/*
           - /api/v1/openapi.json
           - /desktop*
           - /ai-desktop*
@@ -128,7 +136,8 @@ spec:
           - /api/control
           - /api/v1/control
           - /api/desktop/*
-          - /api/session*
+          - /api/session
+          - /api/session/*
         action: reverse_proxy
         upstream: http://127.0.0.1:8090
         flush_interval: -1
@@ -163,8 +172,10 @@ spec:
       allowed_origins:
         - https://xworkmate-remote-desktop.svc.plus
         - https://xworkmate.svc.plus
+        - https://console.svc.plus
       accounts_introspection_url: https://accounts.svc.plus/api/internal/bridge/credentials/introspect
       accounts_session_api_url: https://accounts.svc.plus
+      dsh_harness_url: http://127.0.0.1:3000
       router_type: dsh
       secret_ref: vault://kv/data/prod/xworkmate-remote-desktop/bridge#BRIDGE_AUTH_TOKEN
       accounts_service_token_ref: vault://kv/data/prod/accounts/runtime#INTERNAL_SERVICE_TOKEN
