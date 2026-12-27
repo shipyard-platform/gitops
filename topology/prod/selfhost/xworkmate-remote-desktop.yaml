@@ -1,0 +1,231 @@
+# Canonical single-node selfhost service intent for xworkmate-remote-desktop.svc.plus.
+# Zero plaintext secrets, zero runtime IP addresses, zero instance IDs.
+# Matches live deployment verified on 2026-12-27 (Fluxgate v0.2.2, Bridge v1.1.0,
+# xworkmate-remote-desktop d415c1e, XWorkmate Web DSH 0.4.0-rc.1 / distro v1.2.7).
+apiVersion: gitops.svc.plus/v1alpha1
+kind: XWorkmateRemoteDesktopStack
+metadata:
+  name: xworkmate-remote-desktop
+  project: xworkmate
+  environment: prod
+  provider: gcp
+  mode: selfhost
+  topology: single-node
+spec:
+  enabled: true
+  domain: xworkmate-remote-desktop.svc.plus
+  dns:
+    provider: cloudflare
+    zone: svc.plus
+    record_name: xworkmate-remote-desktop.svc.plus
+    record_type: A
+    proxied: false
+    ttl: 300
+  firewall:
+    public_tcp_ports:
+      - 22
+      - 80
+      - 443
+    public_udp_ports: []
+  delivery:
+    runtime: systemd
+    deployment_mode: systemd-only
+    docker_required: false
+    resource_ref: resources/svc.plus/prod/gcp/xworkmate-remote-desktop.yaml
+    playbook: deploy_xworkmate_remote_desktop.yml
+    pull_playbook: pull_xworkmate_remote_desktop.yml
+    pull_timer:
+      unit: ansible-pull-xworkmate-remote-desktop.timer
+      service: ansible-pull-xworkmate-remote-desktop.service
+      on_boot_sec: 2min
+      on_unit_active_sec: 15min
+      randomized_delay_sec: 60s
+      repo_url: https://github.com/shipyard-platform/playbooks.git
+      checkout: main
+      checkout_dir: /var/lib/ansible-pull/playbooks
+      fluxgate_reload_strategy: validate-then-sighup
+  forbidden_services:
+    - caddy
+    - mausbot
+    - openclaw
+    - docker
+    - containerd
+  edge_proxy:
+    component: fluxgate
+    version: v0.2.2
+    repository: shipyard-platform/fluxgate
+    binary_path: /usr/local/bin/fluxgate
+    binary_sha256: 057201b459247e314373ec0cabc4412780742858ee7a67fb4a55ae843f66d458
+    systemd_unit: fluxgate.service
+    config_path: /etc/fluxgate/Fluxgatefile
+    http_port: 80
+    https_port: 443
+    http_to_https_redirect: 308
+    grace_period: 15s
+    log_level: INFO
+    memory_max: 512M
+    limit_nofile: 65536
+    tls:
+      provider: letsencrypt
+      method: certbot-standalone-http-01
+      cert_path: /etc/fluxgate/tls/server.crt
+      key_path: /etc/fluxgate/tls/server.key
+      renewal_timer: certbot.timer
+      renewal_hooks:
+        pre: /etc/letsencrypt/renewal-hooks/pre/10-stop-fluxgate.sh
+        deploy: /etc/letsencrypt/renewal-hooks/deploy/10-install-fluxgate-cert.sh
+        post: /etc/letsencrypt/renewal-hooks/post/10-start-fluxgate.sh
+    routes:
+      - name: health
+        paths:
+          - /healthz
+        action: respond
+        status: 200
+        body: ok
+      - name: blocked_legacy_acp
+        paths:
+          - /acp-server
+          - /acp-server/*
+        action: respond
+        status: 410
+        body: Gone
+      - name: bridge
+        paths:
+          - /acp
+          - /acp/*
+          - /api/ping
+        action: reverse_proxy
+        upstream: http://127.0.0.1:8787
+        flush_interval: -1
+      - name: ai_desktop
+        paths:
+          - /api/v1/desktop/*
+          - /api/v1/devices*
+          - /api/v1/session*
+          - /api/v1/openapi.json
+          - /desktop*
+          - /ai-desktop*
+          - /api/v1/auth/login
+          - /api/auth/login
+          - /api/v1/auth/mfa/verify
+          - /api/auth/mfa/verify
+          - /api/v1/auth/logout
+          - /api/auth/logout
+          - /api/v1/auth/refresh
+          - /api/auth/refresh
+          - /api/v1/auth/oauth/providers
+          - /api/auth/oauth/providers
+          - /api/v1/auth/status
+          - /api/auth/status
+          - /api/v1/auth/me
+          - /api/auth/me
+          - /api/v1/account/devices
+          - /api/account/devices
+          - /api/v1/turn/credentials
+          - /api/turn/credentials
+          - /ws/v1/connect
+          - /ws/v1/connect/*
+          - /api/control
+          - /api/v1/control
+          - /api/desktop/*
+          - /api/session*
+        action: reverse_proxy
+        upstream: http://127.0.0.1:8090
+        flush_interval: -1
+        notes: >-
+          Explicit allowlist only (no wildcard /api/v1/auth/* or /api/auth/*).
+          The 6 status/me/account-devices routes were unblocked after d415c1e removed
+          plaintext XRD_TOKEN disclosure from /auth/status and wrapped /auth/me and
+          /account/devices with authMiddleware.
+      - name: web_default
+        paths:
+          - /
+        action: reverse_proxy
+        upstream: http://127.0.0.1:3000
+        flush_interval: -1
+  services:
+    bridge:
+      systemd_unit: xworkmate-bridge.service
+      repository: shipyard-products/xworkmate-bridge
+      release_tag: runtime-0922129732f7
+      version: v1.1.0
+      commit: 0922129732f7b36e1382f8e42439e2f585a6f64f
+      binary_path: /usr/local/bin/xworkmate-bridge
+      archive_member: bin/xworkmate-go-core
+      listen: 127.0.0.1:8787
+      args:
+        - serve
+        - -listen
+        - 127.0.0.1:8787
+      env_file: /etc/xworkmate/bridge.env
+      env_file_mode: "0600"
+      memory_max: 512M
+      allowed_origins:
+        - https://xworkmate-remote-desktop.svc.plus
+        - https://xworkmate.svc.plus
+      accounts_introspection_url: https://accounts.svc.plus/api/internal/bridge/credentials/introspect
+      accounts_session_api_url: https://accounts.svc.plus
+      router_type: dsh
+      secret_ref: vault://kv/data/prod/xworkmate-remote-desktop/bridge#BRIDGE_AUTH_TOKEN
+      accounts_service_token_ref: vault://kv/data/prod/accounts/runtime#INTERNAL_SERVICE_TOKEN
+      accounts_service_token_env_var: BRIDGE_ACCOUNTS_SERVICE_TOKEN
+      accounts_service_token_status: synced
+    xvfb:
+      systemd_unit: xworkmate-xvfb.service
+      wrapper_path: /usr/local/bin/xworkmate-xvfb-session
+      display: ":1"
+      geometry: 1280x720x24
+      window_manager: openbox
+      memory_max: 512M
+      apt_packages:
+        - xvfb
+        - openbox
+        - xdotool
+        - gstreamer1.0-tools
+        - gstreamer1.0-plugins-base
+        - gstreamer1.0-plugins-good
+        - gstreamer1.0-plugins-ugly
+        - gstreamer1.0-x
+        - x11-utils
+        - scrot
+        - xclip
+    remote_desktop:
+      systemd_unit: xworkmate-remote-desktop.service
+      requires:
+        - xworkmate-xvfb.service
+      repository: ai-workspace-lab/xworkmate-remote-desktop
+      commit: d415c1e
+      cgo_enabled: false
+      binary_path: /usr/local/bin/xworkmate-remote-desktop
+      binary_sha256: 603e8c68b9aa4f09558109828d8f9a4a70077c8c5eff9f02a088be61488dee48
+      listen: 127.0.0.1:8090
+      display: ":1"
+      token_file: /opt/xworkmate/ai-desktop/secrets/xrd_token
+      token_file_mode: "0600"
+      accounts_url: https://accounts.svc.plus
+      login_url: https://xworkmate.svc.plus/login?redirect=%2Fai-workspace
+      nat1to1_ip_source: iac-runtime-cmdb
+      use_gpu: false
+      capture_tool: gstreamer
+      memory_max: 768M
+      secret_ref: vault://kv/data/prod/xworkmate-remote-desktop/ai-desktop#xrd_token
+    web:
+      systemd_unit: xworkmate-web.service
+      user: xworkmate-web
+      group: xworkmate-web
+      install_dir: /opt/xworkmate/web/dsh-distro
+      dsh_home: /opt/xworkmate/web/dsh-home
+      dsh_home_mode: "0750"
+      dsh_version: 0.4.0-rc.1
+      distro_version: v1.2.7
+      profile: xworkmate-distro
+      node_major: 24
+      pnpm_version: 12.4.2
+      listen_host: 127.0.0.1
+      listen_port: 3000
+      public_url: https://xworkmate-remote-desktop.svc.plus
+      trusted_host: xworkmate-remote-desktop.svc.plus
+      max_http_header_size: 131072
+      memory_max: 1800M
+      health_path: /api/mobile/v1/health
+      expected_unauth_root_status: 401

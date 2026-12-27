@@ -97,7 +97,7 @@ spec:
                           - name: APPLE_OAUTH_IOS_BUNDLE_ID
                             value: plus.svc.xconnect
                           - name: ALLOWED_ORIGINS
-                            value: https://appleid.apple.com
+                            value: https://appleid.apple.com,https://xworkmate-remote-desktop.svc.plus
                           - name: CONFIG_TEMPLATE
                             value: /var/run/accounts-controller-config/account.yaml
                           - name: CONFIG_PATH
