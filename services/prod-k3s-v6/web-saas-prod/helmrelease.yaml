@@ -33,7 +33,7 @@ spec:
                 template:
                   metadata:
                     annotations:
-                      delivery.svc.plus/rollout-revision: "20261228-ofrep-otel-metrics-v1"
+                      delivery.svc.plus/rollout-revision: "20261228-ofrep-neutral-telemetry-v2"
                   spec:
                     volumes:
                       - name: accounts-controller-config
@@ -101,6 +101,8 @@ spec:
                             value: plus.svc.xconnect
                           - name: ALLOWED_ORIGINS
                             value: https://appleid.apple.com,https://xworkmate-cloud.svc.plus,https://xworkmate-remote-desktop.svc.plus,https://xworkmate.svc.plus
+                          - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
+                            value: delta
                           - name: FLAG_BACKEND
                             value: "guance"
                           - name: FLAG_UPSTREAM_TIMEOUT_MS
@@ -166,7 +168,7 @@ spec:
                 template:
                   metadata:
                     annotations:
-                      delivery.svc.plus/rollout-revision: "20261228-ofrep-otel-metrics-v1"
+                      delivery.svc.plus/rollout-revision: "20261228-ofrep-neutral-telemetry-v2"
                   spec:
                     containers:
                       - name: console
@@ -247,7 +249,7 @@ spec:
                           - name: OBSERVABILITY_AUTH_USERNAME
                             value: observability
                           - name: FRONTEND_IMAGE
-                            value: ghcr.io/shipyard-kit/console:sha-80899fd01b4bb3a6f03991e612ce64158ccbf377@sha256:b15e875503f5b060e3085b5cf8739ac42ca15fa682557b4727c1e08413497e1d
+                            value: ghcr.io/shipyard-kit/console:sha-ef4d037d7c5565b1807fc9e7ea567aa19d5f43f5@sha256:ff9a8b07377b1a80b7cd9a819f08d794dad2268c94c13a88e97fad780c383e3e
                           - name: BRIDGE_SERVER_URL
                             value: https://xworkmate-cloud.svc.plus
                           - name: LITELLM_RS_BASE_URL
@@ -258,6 +260,8 @@ spec:
                                 name: ai-gateway-admin-secrets
                                 key: LITELLM_RS_MASTER_KEY
                                 optional: true
+                          - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
+                            value: delta
                           - name: FLAG_BACKEND
                             value: "guance"
                           - name: OFREP_USE_PREFIX_OVERRIDES
@@ -370,7 +374,7 @@ spec:
       deploymentProfile: single-container
       singleContainer:
         replicas: 0
-        image: ghcr.io/shipyard-kit/console:sha-80899fd01b4bb3a6f03991e612ce64158ccbf377@sha256:b15e875503f5b060e3085b5cf8739ac42ca15fa682557b4727c1e08413497e1d
+        image: ghcr.io/shipyard-kit/console:sha-ef4d037d7c5565b1807fc9e7ea567aa19d5f43f5@sha256:ff9a8b07377b1a80b7cd9a819f08d794dad2268c94c13a88e97fad780c383e3e
         resources:
           requests: {cpu: 100m, memory: 256Mi}
           limits: {cpu: 500m, memory: 512Mi}
@@ -398,7 +402,7 @@ spec:
       workload:
         replicas: 0
         env:
-          IMAGE: ghcr.io/shipyard-kit/accounts:sha-02e05f4051aef8bdccbc67c16efd5ada638e3ac0@sha256:5baf447555205b4e388f011e9468a4dad2eb4fd4d7b28fb64a338dec9b5bac6d
+          IMAGE: ghcr.io/shipyard-kit/accounts:sha-f730a5ec81885e0e445c731fd9d002665e68f068@sha256:381ba777faf48e5da290d39109d5b5c66b784cfcf5fd378acba9b29d03b8189f
           DB_HOST: postgresql-postgresql.postgresql-prod.svc.cluster.local
           DB_PORT: '5432'
           POSTGRES_USER: postgres
@@ -426,7 +430,7 @@ spec:
         - accounts-db-runtime
         - accounts-bootstrap
         - accounts-stripe
-        image: ghcr.io/shipyard-kit/accounts:sha-02e05f4051aef8bdccbc67c16efd5ada638e3ac0@sha256:5baf447555205b4e388f011e9468a4dad2eb4fd4d7b28fb64a338dec9b5bac6d
+        image: ghcr.io/shipyard-kit/accounts:sha-f730a5ec81885e0e445c731fd9d002665e68f068@sha256:381ba777faf48e5da290d39109d5b5c66b784cfcf5fd378acba9b29d03b8189f
         probes:
           startupProbe:
             httpGet:
