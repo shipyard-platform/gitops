@@ -1,0 +1,240 @@
+# Isolated optional OTel Collector branch for Guance GFeature delta metrics & gfeature.evaluate spans.
+# Keeps core neutral observability-otel-collector (obs-ingest / VictoriaStack) completely untouched.
+# Requires Vault policy `prod-feature-flags-reader` attached to JWT role
+# `prod-k3s-v6-datakit-dataway-reader` (mount `jwt-prod-k3s-prod-k3s-v6`) so ESO can sync
+# `kv/data/prod/services/feature-flags/runtime/gfeature#client_token`.
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: gfeature-collector-secret
+  namespace: observability-prod
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: SecretStore
+    name: datakit-dataway-reader
+  target:
+    name: gfeature-collector-secret
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    - secretKey: GFEATURE_CLIENT_TOKEN
+      remoteRef:
+        key: prod/services/feature-flags/runtime/gfeature
+        property: client_token
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: observability-gfeature-collector-config
+  namespace: observability-prod
+data:
+  config.yaml: |
+    extensions:
+      health_check:
+        endpoint: 0.0.0.0:13133
+
+    receivers:
+      otlp/flags:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+          http:
+            endpoint: 0.0.0.0:4318
+
+    processors:
+      memory_limiter:
+        check_interval: 1s
+        limit_mib: 144
+        spike_limit_mib: 32
+      filter/flags:
+        error_mode: propagate
+        metrics:
+          metric:
+            - 'name != "ofrep_evaluations_total" and name != "ofrep_evaluation_duration_ms"'
+            - 'name == "ofrep_evaluations_total" and (type != METRIC_DATA_TYPE_SUM or is_monotonic == false)'
+            - 'name == "ofrep_evaluation_duration_ms" and (type != METRIC_DATA_TYPE_HISTOGRAM or unit != "ms")'
+          datapoint:
+            - 'attributes["feature_flag.provider.name"] != "guance"'
+            - 'attributes["feature_flag.key"] == nil or attributes["feature_flag.key"] == ""'
+            - 'attributes["feature_flag.result.reason"] == nil or attributes["cache_status"] == "304"'
+      cumulative_to_delta/flags:
+        initial_value: drop
+        max_staleness: 15m
+      transform/flags:
+        error_mode: propagate
+        metric_statements:
+          - 'keep_keys(resource.attributes, ["service.name", "service.instance.id"])'
+          - 'keep_keys(scope.attributes, [])'
+          - 'set(metric.name, "gfeature.evaluations") where metric.name == "ofrep_evaluations_total"'
+          - 'set(metric.name, "gfeature.evaluation.duration") where metric.name == "ofrep_evaluation_duration_ms"'
+          - 'set(datapoint.attributes["gfeature.environment"], "xworkmate_web_canary_cohort")'
+          - 'set(datapoint.attributes["gfeature.flag_version"], datapoint.attributes["feature_flag.version"]) where datapoint.attributes["feature_flag.version"] != nil'
+          - 'set(datapoint.attributes["gfeature.outcome"], "success")'
+          - 'set(datapoint.attributes["gfeature.outcome"], "error") where datapoint.attributes["feature_flag.result.reason"] == "ERROR" or datapoint.attributes["feature_flag.result.reason"] == "error" or (datapoint.attributes["error.type"] != nil and datapoint.attributes["error.type"] != "")'
+          - 'keep_keys(datapoint.attributes, ["feature_flag.key", "feature_flag.result.reason", "feature_flag.result.variant", "gfeature.environment", "gfeature.flag_version", "gfeature.outcome"])'
+      filter/traces:
+        error_mode: ignore
+        traces:
+          span:
+            - 'name != "gfeature.evaluate"'
+      transform/traces:
+        error_mode: ignore
+        trace_statements:
+          - 'keep_keys(resource.attributes, ["service.name", "service.instance.id", "deployment.environment", "deployment.environment.name"])'
+          - 'keep_keys(span.attributes, ["feature_flag.key", "feature_flag.result.variant", "feature_flag.result.reason", "feature_flag.provider.name", "feature_flag.version", "gfeature.environment", "gfeature.flag_version", "gfeature.outcome", "error.type"])'
+      batch/flags:
+        send_batch_size: 256
+        timeout: 10s
+
+    exporters:
+      otlphttp/guance:
+        endpoint: "https://cn6-openway.guance.com/otel"
+        encoding: proto
+        compression: gzip
+        timeout: 15s
+        headers:
+          X-Token: "${env:GFEATURE_CLIENT_TOKEN}"
+          To-Headless: "true"
+        sending_queue:
+          enabled: true
+          num_consumers: 2
+          queue_size: 128
+        retry_on_failure:
+          enabled: true
+          initial_interval: 2s
+          max_interval: 30s
+          max_elapsed_time: 60s
+
+    service:
+      telemetry:
+        logs:
+          level: "info"
+        metrics:
+          level: none
+      extensions:
+        - health_check
+      pipelines:
+        metrics/flags:
+          receivers: [otlp/flags]
+          processors: [memory_limiter, filter/flags, cumulative_to_delta/flags, transform/flags, batch/flags]
+          exporters: [otlphttp/guance]
+        traces/flags:
+          receivers: [otlp/flags]
+          processors: [memory_limiter, filter/traces, transform/traces, batch/flags]
+          exporters: [otlphttp/guance]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: observability-gfeature-collector
+  namespace: observability-prod
+  labels:
+    app.kubernetes.io/name: observability-gfeature-collector
+    app.kubernetes.io/part-of: observability-agent
+    app.kubernetes.io/component: feature-flags-telemetry
+  annotations:
+    configmap.reloader.stakater.com/reload: "observability-gfeature-collector-config"
+    secret.reloader.stakater.com/reload: "gfeature-collector-secret"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: observability-gfeature-collector
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: observability-gfeature-collector
+        app.kubernetes.io/part-of: observability-agent
+        app.kubernetes.io/component: feature-flags-telemetry
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: otel-collector
+          image: otel/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0
+          args:
+            - --config=/etc/otelcol-contrib/config.yaml
+          env:
+            - name: GOMEMLIMIT
+              value: "128MiB"
+            - name: GOGC
+              value: "50"
+            - name: GFEATURE_CLIENT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: gfeature-collector-secret
+                  key: GFEATURE_CLIENT_TOKEN
+                  optional: true
+          ports:
+            - name: otlp-grpc
+              containerPort: 4317
+              protocol: TCP
+            - name: otlp-http
+              containerPort: 4318
+              protocol: TCP
+            - name: health
+              containerPort: 13133
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /
+              port: health
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: health
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 192Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/otelcol-contrib
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: observability-gfeature-collector-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: observability-gfeature-collector
+  namespace: observability-prod
+  labels:
+    app.kubernetes.io/name: observability-gfeature-collector
+    app.kubernetes.io/part-of: observability-agent
+    app.kubernetes.io/component: feature-flags-telemetry
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: observability-gfeature-collector
+  ports:
+    - name: otlp-grpc
+      port: 4317
+      targetPort: otlp-grpc
+      protocol: TCP
+    - name: otlp-http
+      port: 4318
+      targetPort: otlp-http
+      protocol: TCP

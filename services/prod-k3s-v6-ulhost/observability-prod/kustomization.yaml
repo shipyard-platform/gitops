@@ -12,4 +12,5 @@ resources:
 # otelCollector.persistence.existingClaim and prune: false on the Flux Kustomization.
 - datakit-helmrepository.yaml
 - datakit-helmrelease.yaml
+- gfeature-collector.yaml
 - business-networkpolicy.yaml
