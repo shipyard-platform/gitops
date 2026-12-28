@@ -345,6 +345,25 @@ spec:
               nodename = "prod-k3s-v6"
               instance = "prod-k3s-v6"
               host = "prod-k3s-v6"
+      - name: fluxgate-hybrid.conf
+        path: /usr/local/datakit/conf.d/prom/fluxgate-hybrid.conf
+        value: |-
+          [[inputs.prom]]
+            urls = ["http://fluxgate.ingress-prod.svc.cluster.local:9102/metrics"]
+            source = "fluxgate-hybrid"
+            interval = "30s"
+            measurement_name = "fluxgate_hybrid"
+            keep_exist_metric_name = true
+            metric_name_filter = ["^fluxgate_hybrid_.*"]
+            election = false
+            [inputs.prom.tags]
+              cluster = "prod-k3s-v6"
+              environment = "prod"
+              env = "prod"
+              service = "fluxgate"
+              job = "fluxgate-hybrid"
+              instance = "fluxgate"
+              host = "prod-k3s-v6"
     resources:
       requests: {cpu: 100m, memory: 128Mi}
       limits: {cpu: 800m, memory: 768Mi}

@@ -100,6 +100,7 @@ permanently removed and explicitly denied in Vault ACLs.** Every path is configu
 | `prod-litellm-rs-reader` | `litellm-rs` runtime node / workload identity | Exact `read` on the 4 `kv/data/prod/services/ai-gateway/...` paths only (no `list`, no wildcards, explicit `deny` on `providers/anthropic` and `providers/aws-bedrock-claude`) |
 | `prod-ai-gateway-secrets-admin` | Secret owner / protected rotation job | `create`, `update`, `read`, `list` under `kv/{data,metadata}/prod/services/ai-gateway/*` (no `destroy`/`delete`, explicit `deny` on `providers/anthropic` and `providers/aws-bedrock-claude`) |
 | `prod-ai-gateway-secrets-auditor` | Security / compliance audit | `read`, `list` on `kv/metadata/prod/services/ai-gateway/*` only (no plaintext `kv/data/*`) |
+| `prod-k3s-v6-web-saas-secrets-reader` | Portal Admin BFF ESO (`ai-gateway-admin-secrets`) | Exact `read` on `kv/data/prod/services/ai-gateway/runtime/litellm-rs` only (`master_key`; never `providers/*`) |
 
 ```hcl
 # prod-litellm-rs-reader
