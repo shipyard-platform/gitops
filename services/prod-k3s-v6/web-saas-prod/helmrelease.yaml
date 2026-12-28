@@ -168,7 +168,7 @@ spec:
                 template:
                   metadata:
                     annotations:
-                      delivery.svc.plus/rollout-revision: "20261228-ofrep-neutral-telemetry-v2"
+                      delivery.svc.plus/rollout-revision: "20261228-portal-731-canonical-ofrep-v3"
                   spec:
                     containers:
                       - name: console
@@ -249,7 +249,7 @@ spec:
                           - name: OBSERVABILITY_AUTH_USERNAME
                             value: observability
                           - name: FRONTEND_IMAGE
-                            value: ghcr.io/shipyard-kit/console:sha-ef4d037d7c5565b1807fc9e7ea567aa19d5f43f5@sha256:ff9a8b07377b1a80b7cd9a819f08d794dad2268c94c13a88e97fad780c383e3e
+                            value: ghcr.io/shipyard-kit/console:sha-6c7b82aa31462856fe5968426436687ca1eb6f34@sha256:4af5373f8620968362faf0f7e3d7f692507916a17356e520bb7d5e8841a86c72
                           - name: BRIDGE_SERVER_URL
                             value: https://xworkmate-cloud.svc.plus
                           - name: LITELLM_RS_BASE_URL
@@ -374,7 +374,7 @@ spec:
       deploymentProfile: single-container
       singleContainer:
         replicas: 0
-        image: ghcr.io/shipyard-kit/console:sha-ef4d037d7c5565b1807fc9e7ea567aa19d5f43f5@sha256:ff9a8b07377b1a80b7cd9a819f08d794dad2268c94c13a88e97fad780c383e3e
+        image: ghcr.io/shipyard-kit/console:sha-6c7b82aa31462856fe5968426436687ca1eb6f34@sha256:4af5373f8620968362faf0f7e3d7f692507916a17356e520bb7d5e8841a86c72
         resources:
           requests: {cpu: 100m, memory: 256Mi}
           limits: {cpu: 500m, memory: 512Mi}

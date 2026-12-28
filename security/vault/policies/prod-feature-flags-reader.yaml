@@ -1,0 +1,14 @@
+---
+apiVersion: security.gitops/v1alpha1
+kind: VaultACLPolicy
+metadata:
+  name: prod-feature-flags-reader
+  description: PROD read-only access to OpenFeature and Guance GFeature runtime records.
+spec:
+  paths:
+    - path: kv/data/prod/services/feature-flags/runtime/gfeature
+      capabilities: [read]
+    - path: kv/data/prod/services/feature-flags/backends/*
+      capabilities: [read]
+    - path: kv/data/prod/services/feature-flags/flags/*
+      capabilities: [read]
