@@ -396,6 +396,21 @@ spec:
                 - 'attributes["http.route"] == "/readyz"'
                 - 'attributes["http.route"] == "/api/ping"'
                 - 'attributes["http.route"] == "/livez"'
+          # Only the Guance trace export sees this translation. Preserve the
+          # business entry span, its parent chain and the original OTLP branch.
+          transform/flag_spans:
+            error_mode: ignore
+            trace_statements:
+              - context: span
+                statements:
+                  - 'set(name, "gfeature.evaluate") where name == "feature_flag.evaluation" and attributes["feature_flag.provider.name"] == "guance" and attributes["feature_flag.key"] != nil'
+                  - 'set(attributes["gfeature.environment"], "xworkmate_web_canary_cohort") where name == "gfeature.evaluate" and attributes["feature_flag.provider.name"] == "guance"'
+                  - 'set(attributes["gfeature.flag_key"], attributes["feature_flag.key"]) where name == "gfeature.evaluate" and attributes["feature_flag.key"] != nil'
+                  - 'set(attributes["gfeature.flag_version"], attributes["feature_flag.version"]) where name == "gfeature.evaluate" and attributes["feature_flag.version"] != nil'
+                  - 'set(attributes["gfeature.reason"], attributes["feature_flag.result.reason"]) where name == "gfeature.evaluate" and attributes["feature_flag.result.reason"] != nil'
+                  - 'set(attributes["gfeature.outcome"], "success") where name == "gfeature.evaluate" and attributes["feature_flag.provider.name"] == "guance"'
+                  - 'set(attributes["gfeature.outcome"], "error") where name == "gfeature.evaluate" and (status.code == STATUS_CODE_ERROR or attributes["feature_flag.result.reason"] == "ERROR" or attributes["error.type"] != nil)'
+                  - 'set(attributes["feature_flag.provider.name"], "gfeature") where name == "gfeature.evaluate" and attributes["feature_flag.provider.name"] == "guance"'
           resource/cluster:
             attributes:
               - key: deployment.environment
@@ -466,7 +481,7 @@ spec:
               exporters: [otlphttp/obs_ingest]
             traces/guance:
               receivers: [otlp]
-              processors: [memory_limiter, filter/drop_probes, resource/cluster, batch]
+              processors: [memory_limiter, filter/drop_probes, transform/flag_spans, resource/cluster, batch]
               exporters: [otlphttp/guance]
       env:
         - name: GOMEMLIMIT
