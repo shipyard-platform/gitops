@@ -77,7 +77,11 @@ data:
           - 'set(datapoint.attributes["gfeature.flag_key"], datapoint.attributes["feature_flag.key"])'
           - 'set(datapoint.attributes["feature_flag.provider.name"], "gfeature")'
           - 'set(datapoint.attributes["gfeature.reason"], datapoint.attributes["feature_flag.result.reason"])'
-          - 'keep_keys(datapoint.attributes, ["gfeature.flag_key", "feature_flag.provider.name", "gfeature.reason", "feature_flag.key", "feature_flag.result.reason", "feature_flag.result.variant", "gfeature.environment", "gfeature.flag_version", "gfeature.outcome"])'
+          - 'set(datapoint.attributes["gfeature.project"], "xworkmate-cloud-web")'
+          - 'set(datapoint.attributes["gfeature.mode"], "remote_ofrep")'
+          - 'set(datapoint.attributes["gfeature.error_code"], "")'
+          - 'set(datapoint.attributes["gfeature.error_code"], datapoint.attributes["error.type"]) where datapoint.attributes["error.type"] != nil and datapoint.attributes["error.type"] != ""'
+          - 'keep_keys(datapoint.attributes, ["gfeature.flag_key", "feature_flag.provider.name", "gfeature.reason", "gfeature.project", "gfeature.mode", "gfeature.error_code", "feature_flag.key", "feature_flag.result.reason", "feature_flag.result.variant", "gfeature.environment", "gfeature.flag_version", "gfeature.outcome"])'
       batch/flags:
         send_batch_size: 256
         timeout: 10s
@@ -135,7 +139,7 @@ spec:
   template:
     metadata:
       annotations:
-        delivery.svc.plus/config-revision: "20261228-flag-attributes-v2"
+        delivery.svc.plus/config-revision: "20261228-flag-attributes-v3"
       labels:
         app.kubernetes.io/name: observability-gfeature-collector
         app.kubernetes.io/part-of: observability-agent

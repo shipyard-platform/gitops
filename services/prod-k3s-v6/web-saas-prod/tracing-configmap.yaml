@@ -19,7 +19,8 @@ data:
   OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "http://observability-otel-collector.observability-prod.svc:4318/v1/traces"
   OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: "http://observability-gfeature-collector.observability-prod.svc:4318/v1/metrics"
   OTEL_TRACES_SAMPLER: "parentbased_traceidratio"
-  OTEL_TRACES_SAMPLER_ARG: "0.1"
+  # Temporarily 1.0 for Guance GFeature「错误」/「延迟」verification; restore to "0.1" after verification.
+  OTEL_TRACES_SAMPLER_ARG: "1.0"
   DD_AGENT_HOST: ""
   DD_TRACE_AGENT_PORT: ""
   DD_TRACE_PROPAGATION_STYLE: "tracecontext,datadog"
