@@ -435,6 +435,10 @@ spec:
                   - 'set(attributes["gfeature.reason"], attributes["feature_flag.result.reason"]) where name == "gfeature.evaluate" and attributes["feature_flag.result.reason"] != nil'
                   - 'set(attributes["gfeature.outcome"], "success") where name == "gfeature.evaluate" and attributes["feature_flag.provider.name"] == "guance"'
                   - 'set(attributes["gfeature.outcome"], "error") where name == "gfeature.evaluate" and (status.code == STATUS_CODE_ERROR or attributes["feature_flag.result.reason"] == "ERROR" or attributes["error.type"] != nil)'
+                  - 'set(attributes["gfeature.project"], "xworkmate-cloud-web") where name == "gfeature.evaluate" and attributes["feature_flag.provider.name"] == "guance"'
+                  - 'set(attributes["gfeature.mode"], "remote_ofrep") where name == "gfeature.evaluate" and attributes["feature_flag.provider.name"] == "guance"'
+                  - 'set(attributes["gfeature.error_code"], "") where name == "gfeature.evaluate" and attributes["feature_flag.provider.name"] == "guance"'
+                  - 'set(attributes["gfeature.error_code"], attributes["error.type"]) where name == "gfeature.evaluate" and attributes["error.type"] != nil and attributes["error.type"] != ""'
                   - 'set(attributes["feature_flag.provider.name"], "gfeature") where name == "gfeature.evaluate" and attributes["feature_flag.provider.name"] == "guance"'
           resource/cluster:
             attributes:
