@@ -32,34 +32,42 @@ checks:
 
   # Ignore paths that are not Kubernetes workload manifests so KubeLinter focuses cleanly
   # on K8s/Flux manifests under `services/` and `environments/`.
+  # NOTE: KubeLinter v0.8.3 matches `ignorePaths` with `doublestar.PathMatch(pattern, absPath)`
+  # against the resolved absolute path when invoked with `.` (see pkg/lintcontext/create_contexts.go).
+  # Every relative pattern MUST start with `**/` so it matches regardless of checkout directory.
   ignorePaths:
-    - "compose/**"
-    - "delivery/**"
-    - "docs/**"
-    - "examples/**"
-    - "iac/**"
-    - "operations/**"
-    - "proposals/**"
-    - "releases/**"
-    - "resources/**"
-    - "schemas/**"
-    - "scripts/**"
-    - "security/vault/**"
-    - "security/vault-exceptions/**"
-    - "skills/**"
-    - "tests/**"
-    - "topology/**"
-    - "vpn-overlay/**"
-    - ".github/**"
-    - ".doco-cd*.yml"
-    - ".doco-cd*.yaml"
+    - "**/compose/**"
+    - "**/delivery/**"
+    - "**/docs/**"
+    - "**/examples/**"
+    - "**/iac/**"
+    - "**/operations/**"
+    - "**/proposals/**"
+    - "**/releases/**"
+    - "**/resources/**"
+    - "**/schemas/**"
+    - "**/scripts/**"
+    - "**/security/vault/**"
+    - "**/security/vault-exceptions/**"
+    - "**/skills/**"
+    - "**/tests/**"
+    - "**/topology/**"
+    - "**/vpn-overlay/**"
+    - "**/.github/**"
+    - "**/.doco-cd*.yml"
+    - "**/.doco-cd*.yaml"
     # Baseline Kustomization / HelmRepository / non-workload CRDs handled by kubeconform/flux-local
     - "**/kustomization.yaml"
     - "**/helmrepository.yaml"
     - "**/gitrepository.yaml"
     # Strategic-merge patch snippets for externally bootstrapped flux-system controllers
     # (intentionally lack selector/image/securityContext; not standalone Deployments).
-    - "services/prod-k3s-v6-ulhost/flux-system/patch-*.yaml"
+    # In KubeLinter v0.8.3, `isKustomizeDir()` runs `loadObjectsFromKustomize()` without
+    # applying `ignorePaths` to files inside the directory, so ignoring the directory entry
+    # skips the un-filtered Kustomize render while keeping `patch-*.yaml` ignored during walk
+    # (future non-patch manifests like `gotk-components.yaml` will still be scanned).
+    - "**/services/prod-k3s-v6-ulhost/flux-system"
+    - "**/services/prod-k3s-v6-ulhost/flux-system/patch-*.yaml"
 
   # Report-only exclusions for checks known to be noisy on single-node K3s or edge stacks.
   # Document justification inline before adding any entry.
