@@ -1,7 +1,8 @@
 # FluxGate + Flagger Canary + Cloud Run 弹性发布与观测云旁路验证手册
 
 适用集群：`prod-k3s-v6`（单节点 `2 vCPU / 3.8Gi RAM`，可用内存约 `701Mi`，Limit 超卖率 `126.6%`）  
-配套模板：`services/prod-k3s-v6/web-saas-prod/guance-bypass-configmap.example.yaml`（默认未挂载，不影响现网）
+配套模板：`services/prod-k3s-v6/web-saas-prod/guance-bypass-configmap.example.yaml`（默认未挂载，不影响现网）  
+相关基线：[Cloudflare Workers Paid ($5/mo) 配额告警与 Fluxgate 回退策略](./fluxgate-cf-workers-quota-guardrails.md)
 
 ---
 
