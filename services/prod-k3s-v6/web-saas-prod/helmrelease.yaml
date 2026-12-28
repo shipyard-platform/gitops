@@ -33,7 +33,7 @@ spec:
                 template:
                   metadata:
                     annotations:
-                      delivery.svc.plus/rollout-revision: "20261228-accounts-timeout-1000ms"
+                      delivery.svc.plus/rollout-revision: "20261228-accounts-926ca4983902"
                   spec:
                     volumes:
                       - name: accounts-controller-config
@@ -398,7 +398,7 @@ spec:
       workload:
         replicas: 0
         env:
-          IMAGE: ghcr.io/shipyard-kit/accounts:sha-f44fa33afe47ecf44814f4353ac8ee1811a50b4a@sha256:08fa8c30c7a7cfc8608b06ec064c272ca0a6fa61456285e20323ced96f7981f1
+          IMAGE: ghcr.io/shipyard-kit/accounts:sha-926ca49839029b3055e4ac7433f86aacc3e1c231@sha256:f087150cc18cd38c73d10adfd219ba85aeced354c2be36ff5647d9fd0649ecd3
           DB_HOST: postgresql-postgresql.postgresql-prod.svc.cluster.local
           DB_PORT: '5432'
           POSTGRES_USER: postgres
@@ -426,7 +426,7 @@ spec:
         - accounts-db-runtime
         - accounts-bootstrap
         - accounts-stripe
-        image: ghcr.io/shipyard-kit/accounts:sha-f44fa33afe47ecf44814f4353ac8ee1811a50b4a@sha256:08fa8c30c7a7cfc8608b06ec064c272ca0a6fa61456285e20323ced96f7981f1
+        image: ghcr.io/shipyard-kit/accounts:sha-926ca49839029b3055e4ac7433f86aacc3e1c231@sha256:f087150cc18cd38c73d10adfd219ba85aeced354c2be36ff5647d9fd0649ecd3
         probes:
           startupProbe:
             httpGet:
