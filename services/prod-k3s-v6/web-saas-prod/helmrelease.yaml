@@ -33,7 +33,7 @@ spec:
                 template:
                   metadata:
                     annotations:
-                      delivery.svc.plus/rollout-revision: "20261228-accounts-session-context"
+                      delivery.svc.plus/rollout-revision: "20261228-ofrep-v1-gateway"
                   spec:
                     volumes:
                       - name: accounts-controller-config
@@ -164,7 +164,7 @@ spec:
                 template:
                   metadata:
                     annotations:
-                      delivery.svc.plus/rollout-revision: "20261228-portal-panel-aiws-gfeature"
+                      delivery.svc.plus/rollout-revision: "20261228-ofrep-v1-gateway"
                   spec:
                     containers:
                       - name: console
@@ -245,7 +245,7 @@ spec:
                           - name: OBSERVABILITY_AUTH_USERNAME
                             value: observability
                           - name: FRONTEND_IMAGE
-                            value: ghcr.io/shipyard-kit/console:sha-8b96e9a52e62200921ace827fbc35d945e57ed06@sha256:12f266583a00f86ddd80e6b55a85442a02edb2959ff712f83047e1d9699fc38a
+                            value: ghcr.io/shipyard-kit/console:sha-4118243b639856db3986e834fe972a2c14542a7e@sha256:d661669aea2a78784f8041009d48d1302d0261578fea1940b12804c4ed25b14d
                           - name: BRIDGE_SERVER_URL
                             value: https://xworkmate-cloud.svc.plus
                           - name: LITELLM_RS_BASE_URL
@@ -366,7 +366,7 @@ spec:
       deploymentProfile: single-container
       singleContainer:
         replicas: 0
-        image: ghcr.io/shipyard-kit/console:sha-8b96e9a52e62200921ace827fbc35d945e57ed06@sha256:12f266583a00f86ddd80e6b55a85442a02edb2959ff712f83047e1d9699fc38a
+        image: ghcr.io/shipyard-kit/console:sha-4118243b639856db3986e834fe972a2c14542a7e@sha256:d661669aea2a78784f8041009d48d1302d0261578fea1940b12804c4ed25b14d
         resources:
           requests: {cpu: 100m, memory: 256Mi}
           limits: {cpu: 500m, memory: 512Mi}
@@ -394,7 +394,7 @@ spec:
       workload:
         replicas: 0
         env:
-          IMAGE: ghcr.io/shipyard-kit/accounts:sha-d60463e283bafeaf284a53cd27a874b7ea0a68db@sha256:e73b6cf0edcca5d508bdd7c5beab2d8bd4d1767bc5146e1e63875a4f4c7afc06
+          IMAGE: ghcr.io/shipyard-kit/accounts:sha-360f535109b9fc2ec99e37d2298c6e662724911d@sha256:8e63769901846793b08403b7fdbe777c0f0e1c0bf5174a14c94c5cbebbcb4d5d
           DB_HOST: postgresql-postgresql.postgresql-prod.svc.cluster.local
           DB_PORT: '5432'
           POSTGRES_USER: postgres
@@ -422,7 +422,7 @@ spec:
         - accounts-db-runtime
         - accounts-bootstrap
         - accounts-stripe
-        image: ghcr.io/shipyard-kit/accounts:sha-d60463e283bafeaf284a53cd27a874b7ea0a68db@sha256:e73b6cf0edcca5d508bdd7c5beab2d8bd4d1767bc5146e1e63875a4f4c7afc06
+        image: ghcr.io/shipyard-kit/accounts:sha-360f535109b9fc2ec99e37d2298c6e662724911d@sha256:8e63769901846793b08403b7fdbe777c0f0e1c0bf5174a14c94c5cbebbcb4d5d
         probes:
           startupProbe:
             httpGet:
