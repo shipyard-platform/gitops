@@ -146,6 +146,14 @@ spec:
           The 6 status/me/account-devices routes were unblocked after d415c1e removed
           plaintext XRD_TOKEN disclosure from /auth/status and wrapped /auth/me and
           /account/devices with authMiddleware.
+      - name: ai_gateway
+        handle_path: /_internal/ai-gateway/*
+        action: reverse_proxy
+        upstream: http://127.0.0.1:4000
+        flush_interval: -1
+        notes: >-
+          Authenticated litellm-rs admin/data plane; master or virtual Bearer key
+          required on all routes except /health.
       - name: web_default
         paths:
           - /

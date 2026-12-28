@@ -208,6 +208,14 @@ spec:
                             value: ghcr.io/shipyard-kit/console:sha-8371d1700c0c6efccc10ee6edec1cdc0e07d0ed2@sha256:6c9db8e7c0b757eb173fd25752cc4a9ffab6f49c5996f52e8e33471708afe800
                           - name: BRIDGE_SERVER_URL
                             value: https://xworkmate-remote-desktop.svc.plus
+                          - name: LITELLM_RS_BASE_URL
+                            value: https://xworkmate-remote-desktop.svc.plus/_internal/ai-gateway
+                          - name: LITELLM_RS_MASTER_KEY
+                            valueFrom:
+                              secretKeyRef:
+                                name: ai-gateway-admin-secrets
+                                key: LITELLM_RS_MASTER_KEY
+                                optional: true
                           - name: NEXT_TELEMETRY_DISABLED
                             value: "1"
                           - name: NODE_OPTIONS
