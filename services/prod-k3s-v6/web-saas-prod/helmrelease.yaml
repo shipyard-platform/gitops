@@ -124,7 +124,7 @@ spec:
                 template:
                   metadata:
                     annotations:
-                      delivery.svc.plus/rollout-revision: "20261227-shared-demo-bridge-url"
+                      delivery.svc.plus/rollout-revision: "20261228-ai-workspace-dsh-cloud-shell"
                   spec:
                     containers:
                       - name: console
@@ -205,7 +205,7 @@ spec:
                           - name: OBSERVABILITY_AUTH_USERNAME
                             value: observability
                           - name: FRONTEND_IMAGE
-                            value: ghcr.io/shipyard-kit/console:sha-9ee4ec9fca9cb6c79f8e6fc81d483ed1c96337ce@sha256:027ee78fc6df6ffc6967c979dec4ca8736e287c43586dfccd0d2529d69cd97ce
+                            value: ghcr.io/shipyard-kit/console:sha-8371d1700c0c6efccc10ee6edec1cdc0e07d0ed2@sha256:6c9db8e7c0b757eb173fd25752cc4a9ffab6f49c5996f52e8e33471708afe800
                           - name: BRIDGE_SERVER_URL
                             value: https://xworkmate-remote-desktop.svc.plus
                           - name: NEXT_TELEMETRY_DISABLED
@@ -278,7 +278,7 @@ spec:
       deploymentProfile: single-container
       singleContainer:
         replicas: 0
-        image: ghcr.io/shipyard-kit/console:sha-9ee4ec9fca9cb6c79f8e6fc81d483ed1c96337ce@sha256:027ee78fc6df6ffc6967c979dec4ca8736e287c43586dfccd0d2529d69cd97ce
+        image: ghcr.io/shipyard-kit/console:sha-8371d1700c0c6efccc10ee6edec1cdc0e07d0ed2@sha256:6c9db8e7c0b757eb173fd25752cc4a9ffab6f49c5996f52e8e33471708afe800
         resources:
           requests: {cpu: 100m, memory: 256Mi}
           limits: {cpu: 500m, memory: 512Mi}
