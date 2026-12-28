@@ -124,7 +124,7 @@ spec:
                 template:
                   metadata:
                     annotations:
-                      delivery.svc.plus/rollout-revision: "20261228-xworkmate-runtime-admin"
+                      delivery.svc.plus/rollout-revision: "20261228-portal-panel-aiws-gfeature"
                   spec:
                     containers:
                       - name: console
@@ -205,7 +205,7 @@ spec:
                           - name: OBSERVABILITY_AUTH_USERNAME
                             value: observability
                           - name: FRONTEND_IMAGE
-                            value: ghcr.io/shipyard-kit/console:sha-69048d7cdf5f32b07f043b97dc8391e55a7f76d2@sha256:3fc2dce7ef43dfa966e201b83d1d5be232aae27e88a0506544ecfc38385c22ab
+                            value: ghcr.io/shipyard-kit/console:sha-8b96e9a52e62200921ace827fbc35d945e57ed06@sha256:12f266583a00f86ddd80e6b55a85442a02edb2959ff712f83047e1d9699fc38a
                           - name: BRIDGE_SERVER_URL
                             value: https://xworkmate-remote-desktop.svc.plus
                           - name: LITELLM_RS_BASE_URL
@@ -286,7 +286,7 @@ spec:
       deploymentProfile: single-container
       singleContainer:
         replicas: 0
-        image: ghcr.io/shipyard-kit/console:sha-69048d7cdf5f32b07f043b97dc8391e55a7f76d2@sha256:3fc2dce7ef43dfa966e201b83d1d5be232aae27e88a0506544ecfc38385c22ab
+        image: ghcr.io/shipyard-kit/console:sha-8b96e9a52e62200921ace827fbc35d945e57ed06@sha256:12f266583a00f86ddd80e6b55a85442a02edb2959ff712f83047e1d9699fc38a
         resources:
           requests: {cpu: 100m, memory: 256Mi}
           limits: {cpu: 500m, memory: 512Mi}
