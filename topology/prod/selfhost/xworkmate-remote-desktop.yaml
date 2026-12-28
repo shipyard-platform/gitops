@@ -52,10 +52,14 @@ spec:
     - containerd
   edge_proxy:
     component: fluxgate
-    version: v0.2.2
+    version: main@c9934a0693417b24912a1238fa43c7665af98e72
+    previous_release_backup: /usr/local/bin/fluxgate.v0.2.2.bak
     repository: shipyard-platform/fluxgate
     binary_path: /usr/local/bin/fluxgate
-    binary_sha256: 057201b459247e314373ec0cabc4412780742858ee7a67fb4a55ae843f66d458
+    binary_sha256: 2e73fa69eb14ec72f98311122aeb15176e6bbba995e2df19b74380cc11464352
+    notes: >-
+      CI artifact fluxgate-linux-amd64 required for resolve_with_headers
+      (header X-XWorkmate-Cohort canary matcher) until v0.2.3 is tagged.
     systemd_unit: fluxgate.service
     config_path: /etc/fluxgate/Fluxgatefile
     http_port: 80
@@ -136,13 +140,13 @@ spec:
           - /api/control
           - /api/v1/control
           - /api/desktop/*
-          - /api/session
-          - /api/session/*
         action: reverse_proxy
         upstream: http://127.0.0.1:8090
         flush_interval: -1
         notes: >-
           Explicit allowlist only (no wildcard /api/v1/auth/* or /api/auth/*).
+          /api/session and /api/session/* are intentionally NOT routed here so
+          DSH Web RPC (POST /api/session/create) reaches :3000/:3001.
           The 6 status/me/account-devices routes were unblocked after d415c1e removed
           plaintext XRD_TOKEN disclosure from /auth/status and wrapped /auth/me and
           /account/devices with authMiddleware.
@@ -154,6 +158,13 @@ spec:
         notes: >-
           Authenticated litellm-rs admin/data plane; master or virtual Bearer key
           required on all routes except /health.
+      - name: web_canary
+        match:
+          header:
+            X-XWorkmate-Cohort: canary
+        action: reverse_proxy
+        upstream: http://127.0.0.1:3001
+        flush_interval: -1
       - name: web_default
         paths:
           - /
@@ -250,6 +261,25 @@ spec:
       memory_max: 1800M
       health_path: /api/mobile/v1/health
       expected_unauth_root_status: 302
+      reverse_sso: true
+      workspaces_root: /mnt/xworkmate
+      llm_gateway_url: http://127.0.0.1:4000
+    web_canary:
+      systemd_unit: xworkmate-web-canary.service
+      user: xworkmate-web
+      group: xworkmate-web
+      install_dir: /opt/xworkmate/web/dsh-distro
+      dsh_home: /opt/xworkmate/web-canary/dsh-home
+      dsh_home_mode: "0750"
+      dsh_version: 0.4.0-rc.1
+      distro_version: v1.2.7
+      profile: xworkmate-distro
+      runtime_edition: cloud-web
+      plugin_editions_ref: topology/prod/selfhost/xworkmate-dsh-plugin-editions.yaml
+      listen_host: 127.0.0.1
+      listen_port: 3001
+      memory_max: 1024M
+      default_state: stopped_disabled_on_demand
       reverse_sso: true
       workspaces_root: /mnt/xworkmate
       llm_gateway_url: http://127.0.0.1:4000
