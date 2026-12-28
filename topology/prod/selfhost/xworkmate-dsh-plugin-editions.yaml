@@ -24,17 +24,13 @@ spec:
   editions:
     desktop:
       description: Local XWorkmate desktop runtime retaining local GUI/CUA, browser-use,
-        local CLI subagents, and chat importers.
-      bundleCount: 23
+        local CLI subagents, chat importers, and all 5 unified cloud-sync plugins
+        (with lightweight cloud-workspace-sync mode on dsh-isolated-workspaces).
+      bundleCount: 28
       allowHostDotfileImporters: true
       allowClaudeSubagent: true
       patchFile: null
-      excludedBundles:
-      - dsh-litellm-panel
-      - '@wingsky-1/dsh-mcp-manager'
-      - dsh-isolated-workspaces
-      - dsh-daily-backup
-      - dsh-butler-memory
+      excludedBundles: []
       disabledEntries: []
     cloud-web:
       description: 'Multi-tenant cloud web runtime (xworkmate-remote-desktop.svc.plus):
@@ -309,68 +305,88 @@ spec:
     version: 0.2.6
     source: workspace:packages/dsh-litellm-panel
     bundleLayer: true
-    desktop_enabled: false
+    desktop_enabled: true
     cloud_web_enabled: true
-    visibility: admin
+    visibility: tenant-readonly
     visible_to_roles:
+    - tenant
     - admin
     - operator
+    tenant_read_only: true
+    edition_modes:
+      desktop: tenant-readonly-or-admin
+      cloud-web: tenant-readonly-or-admin
     state: mounted
-    reason: Admin-only cloud-web gateway and multi-tenant key/quota panel.
+    reason: 'Unified plugin: tenants get read-only GET /litellm-panel/usage card;
+      admin/operator routes remain 403 for tenants.'
   - name: '@wingsky-1/dsh-mcp-manager'
     version: 0.2.15
     source: workspace:packages/dsh-mcp-manager
     bundleLayer: true
-    desktop_enabled: false
+    desktop_enabled: true
     cloud_web_enabled: true
     visibility: admin
     visible_to_roles:
     - admin
     - operator
+    edition_modes:
+      desktop: local-user-and-admin
+      cloud-web: admin-only-central-registry
     state: mounted
-    allowNonAdminStdio: false
-    reason: Admin-only cloud-web MCP server registry with allowNonAdminStdio disabled.
+    allow_non_admin_stdio: false
+    reason: 'Unified plugin: admin-only central registry with allowNonAdminStdio disabled
+      on cloud-web; local-user-and-admin on desktop.'
   - name: dsh-isolated-workspaces
     version: 1.8.0
     source: workspace:packages/dsh-isolated-workspaces
     bundleLayer: true
-    desktop_enabled: false
+    desktop_enabled: true
     cloud_web_enabled: true
     visibility: tenant
     visible_to_roles:
     - tenant
     - admin
     - operator
+    edition_modes:
+      desktop: cloud-workspace-sync
+      cloud-web: enforced-tenant-root
     state: mounted
-    reason: Tenant-visible cloud-web isolated workspace (/mnt/xworkmate/tenants/<id>)
-      and quota plugin.
+    reason: 'Unified plugin: lightweight cloud-workspace-sync on desktop; enforced-tenant-root
+      (/mnt/xworkmate/tenants/<id>) on cloud-web.'
   - name: dsh-daily-backup
     version: 1.2.13
     source: workspace:packages/dsh-daily-backup
     bundleLayer: true
-    desktop_enabled: false
+    desktop_enabled: true
     cloud_web_enabled: true
     visibility: tenant
     visible_to_roles:
     - tenant
     - admin
     - operator
+    edition_modes:
+      desktop: tenant-r2-sync
+      cloud-web: tenant-r2-sync
     state: mounted
-    reason: Tenant-visible cloud-web per-tenant R2/JuiceFS backup prefix and quota
-      plugin.
+    reason: 'Unified plugin: per-tenant R2/JuiceFS backup prefix and quota sync across
+      desktop and cloud-web.'
   - name: dsh-butler-memory
     version: 0.1.5
     source: workspace:packages/dsh-butler-memory
     bundleLayer: true
-    desktop_enabled: false
+    desktop_enabled: true
     cloud_web_enabled: true
     visibility: tenant
     visible_to_roles:
     - tenant
     - admin
     - operator
+    edition_modes:
+      desktop: tenant-memory-namespace
+      cloud-web: tenant-memory-namespace
     state: mounted
-    reason: Tenant-visible cloud-web per-tenant memory namespace isolation plugin.
+    reason: 'Unified plugin: per-tenant memory namespace isolation across desktop
+      and cloud-web.'
   distroPlugins:
   - name: '@ai-workspace-lab/dsh-xworkmate-account'
     version: workspace:*
@@ -423,18 +439,23 @@ spec:
     reason: Core XWorkmate UI branding and 11 AgentTeams scenario templates.
   cloud_web_extensions:
     state: partially_mounted
-    notes: All 5 shipyard-products/* multi-tenant plugins are mounted in cloud-web
-      (17 core + 5 = 22 bundles) with role-based visibility; the 5 SRE/analytics connectors
-      remain declared_metadata_pending_mount.
+    notes: All 5 shipyard-products/* unified multi-tenant plugins are mounted in both
+      desktop (28 bundles) and cloud-web (22 bundles) with editionModes, visibility,
+      and tenantReadOnly metadata; the 5 SRE/analytics connectors remain declared_metadata_pending_mount.
     plugins:
     - name: dsh-litellm-panel
       version: 0.2.6
       repository: https://github.com/shipyard-products/dsh-litellm-panel
       state: mounted
-      visibility: admin
+      visibility: tenant-readonly
       visible_to_roles:
+      - tenant
       - admin
       - operator
+      tenant_read_only: true
+      edition_modes:
+        desktop: tenant-readonly-or-admin
+        cloud-web: tenant-readonly-or-admin
     - name: '@wingsky-1/dsh-mcp-manager'
       version: 0.2.15
       repository: https://github.com/shipyard-products/dsh-mcp-manager
@@ -443,7 +464,10 @@ spec:
       visible_to_roles:
       - admin
       - operator
-      allowNonAdminStdio: false
+      edition_modes:
+        desktop: local-user-and-admin
+        cloud-web: admin-only-central-registry
+      allow_non_admin_stdio: false
     - name: dsh-isolated-workspaces
       version: 1.8.0
       repository: https://github.com/shipyard-products/dsh-isolated-workspaces
@@ -453,6 +477,9 @@ spec:
       - tenant
       - admin
       - operator
+      edition_modes:
+        desktop: cloud-workspace-sync
+        cloud-web: enforced-tenant-root
     - name: dsh-daily-backup
       version: 1.2.13
       repository: https://github.com/shipyard-products/dsh-daily-backup
@@ -462,6 +489,9 @@ spec:
       - tenant
       - admin
       - operator
+      edition_modes:
+        desktop: tenant-r2-sync
+        cloud-web: tenant-r2-sync
     - name: dsh-butler-memory
       version: 0.1.5
       repository: https://github.com/shipyard-products/dsh-butler-memory
@@ -471,6 +501,9 @@ spec:
       - tenant
       - admin
       - operator
+      edition_modes:
+        desktop: tenant-memory-namespace
+        cloud-web: tenant-memory-namespace
     connectors:
     - name: owl
       state: declared_metadata_pending_mount
