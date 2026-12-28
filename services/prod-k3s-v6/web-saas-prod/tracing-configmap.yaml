@@ -17,6 +17,7 @@ data:
   OTEL_EXPORTER_OTLP_PROTOCOL: "http/protobuf"
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://observability-otel-collector.observability-prod.svc:4318"
   OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "http://observability-otel-collector.observability-prod.svc:4318/v1/traces"
+  OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: "http://observability-gfeature-collector.observability-prod.svc:4318/v1/metrics"
   OTEL_TRACES_SAMPLER: "parentbased_traceidratio"
   OTEL_TRACES_SAMPLER_ARG: "0.1"
   DD_AGENT_HOST: ""
