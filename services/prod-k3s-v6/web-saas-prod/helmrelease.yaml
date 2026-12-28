@@ -101,6 +101,46 @@ spec:
                             value: plus.svc.xconnect
                           - name: ALLOWED_ORIGINS
                             value: https://appleid.apple.com,https://xworkmate-cloud.svc.plus,https://xworkmate-remote-desktop.svc.plus,https://xworkmate.svc.plus
+                          - name: FLAG_BACKEND
+                            value: "selfhosted"
+                          - name: OFREP_USE_PREFIX_OVERRIDES
+                            value: "false"
+                          - name: GFEATURE_ENDPOINT
+                            valueFrom:
+                              secretKeyRef:
+                                name: feature-flags-gfeature
+                                key: GFEATURE_ENDPOINT
+                                optional: true
+                          - name: GFEATURE_CLIENT_TOKEN
+                            valueFrom:
+                              secretKeyRef:
+                                name: feature-flags-gfeature
+                                key: GFEATURE_CLIENT_TOKEN
+                                optional: true
+                          - name: GFEATURE_ENVIRONMENT
+                            valueFrom:
+                              secretKeyRef:
+                                name: feature-flags-gfeature
+                                key: GFEATURE_ENVIRONMENT
+                                optional: true
+                          - name: GFEATURE_PROJECT
+                            valueFrom:
+                              secretKeyRef:
+                                name: feature-flags-gfeature
+                                key: GFEATURE_PROJECT
+                                optional: true
+                          - name: GFEATURE_WORKSPACE_ID
+                            valueFrom:
+                              secretKeyRef:
+                                name: feature-flags-gfeature
+                                key: GFEATURE_WORKSPACE_ID
+                                optional: true
+                          - name: GFEATURE_MODE
+                            valueFrom:
+                              secretKeyRef:
+                                name: feature-flags-gfeature
+                                key: GFEATURE_MODE
+                                optional: true
                           - name: CONFIG_TEMPLATE
                             value: /var/run/accounts-controller-config/account.yaml
                           - name: CONFIG_PATH
@@ -215,6 +255,46 @@ spec:
                               secretKeyRef:
                                 name: ai-gateway-admin-secrets
                                 key: LITELLM_RS_MASTER_KEY
+                                optional: true
+                          - name: FLAG_BACKEND
+                            value: "selfhosted"
+                          - name: OFREP_USE_PREFIX_OVERRIDES
+                            value: "false"
+                          - name: GFEATURE_ENDPOINT
+                            valueFrom:
+                              secretKeyRef:
+                                name: feature-flags-gfeature
+                                key: GFEATURE_ENDPOINT
+                                optional: true
+                          - name: GFEATURE_CLIENT_TOKEN
+                            valueFrom:
+                              secretKeyRef:
+                                name: feature-flags-gfeature
+                                key: GFEATURE_CLIENT_TOKEN
+                                optional: true
+                          - name: GFEATURE_ENVIRONMENT
+                            valueFrom:
+                              secretKeyRef:
+                                name: feature-flags-gfeature
+                                key: GFEATURE_ENVIRONMENT
+                                optional: true
+                          - name: GFEATURE_PROJECT
+                            valueFrom:
+                              secretKeyRef:
+                                name: feature-flags-gfeature
+                                key: GFEATURE_PROJECT
+                                optional: true
+                          - name: GFEATURE_WORKSPACE_ID
+                            valueFrom:
+                              secretKeyRef:
+                                name: feature-flags-gfeature
+                                key: GFEATURE_WORKSPACE_ID
+                                optional: true
+                          - name: GFEATURE_MODE
+                            valueFrom:
+                              secretKeyRef:
+                                name: feature-flags-gfeature
+                                key: GFEATURE_MODE
                                 optional: true
                           - name: NEXT_TELEMETRY_DISABLED
                             value: "1"
