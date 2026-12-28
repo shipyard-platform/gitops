@@ -1,0 +1,266 @@
+# Declarative built-in plugin enablement matrix for XWorkmate DSH editions.
+# Authoritative source: xworkmate-app/dsh-distro/distro.manifest.json and
+# xworkmate-app/dsh-distro/profile/cordis.patch.cloud-web.yml.
+# Zero secrets, zero runtime IP addresses, YAML-only.
+apiVersion: gitops.svc.plus/v1alpha1
+kind: DshPluginEditionMatrix
+metadata:
+  name: xworkmate-dsh-plugin-editions
+  project: xworkmate
+  environment: prod
+spec:
+  kernel:
+    repository: https://github.com/ai-workspace-lab/deepseek-harness.git
+    upstreamRepository: https://github.com/deepseek-ai/deepseek-harness.git
+    dshVersion: 0.4.0-rc.1
+    cordisVersion: "~4.3.0"
+    distroVersion: 1.2.7
+    profileName: xworkmate-distro
+    editionEnvVar: XWORKMATE_RUNTIME_EDITION
+    defaultEdition: desktop
+    baseBundles:
+      - "@deepseek-ai/dsh-base"
+      - "@deepseek-ai/dsh-web-app"
+  editions:
+    desktop:
+      description: >-
+        Local XWorkmate desktop runtime retaining local GUI/CUA, browser-use,
+        local CLI subagents, and chat importers.
+      bundleCount: 23
+      allowHostDotfileImporters: true
+      allowClaudeSubagent: true
+      patchFile: null
+      excludedBundles: []
+      disabledEntries: []
+    cloud-web:
+      description: >-
+        Multi-tenant cloud web runtime (xworkmate-remote-desktop.svc.plus):
+        excludes local-only host importers, desktop bridges, CUA drivers,
+        and strictly enforces No Claude.
+      bundleCount: 17
+      allowHostDotfileImporters: false
+      allowClaudeSubagent: false
+      patchFile: cordis.patch.cloud-web.yml
+      excludedBundles:
+        - "@deepseek-ai/dsh-subagent-claude-code"
+        - dsh-chat-import
+        - ds-harness-remote
+        - "@ai-workspace-lab/dsh-subagent-antigravity"
+        - "@ai-workspace-lab/dsh-browser-use-bundle"
+        - "@ai-workspace-lab/dsh-xconnect-one"
+      disabledEntries:
+        - ui-cua
+        - cua-runtime
+      requiredFrameAncestors:
+        - "'self'"
+        - https://console.svc.plus
+        - https://xworkmate.svc.plus
+  defaultPlugins:
+    - name: "@ai-workspace-lab/dsh-xconnect-one"
+      version: "workspace:*"
+      source: workspace:packages/dsh-xconnect-one
+      bundleLayer: true
+      desktop_enabled: true
+      cloud_web_enabled: false
+      reason: Local desktop/mobile overlay tunnel client excluded from headless cloud web.
+    - name: dsh-mobile-plugin
+      version: "workspace:*"
+      source: workspace:packages/dsh-mobile-plugin
+      bundleLayer: true
+      desktop_enabled: true
+      cloud_web_enabled: true
+      reason: Shared mobile/health API bundle enabled in both editions.
+    - name: dshmarket
+      version: 1.89.1
+      source: npm
+      bundleLayer: true
+      desktop_enabled: true
+      cloud_web_enabled: true
+      reason: Shared plugin marketplace UI enabled in both editions.
+    - name: "@ai-workspace-lab/dsh-connectors"
+      version: "workspace:*"
+      source: workspace:packages/dsh-connectors
+      bundleLayer: true
+      desktop_enabled: true
+      cloud_web_enabled: true
+      reason: Shared external connector framework enabled in both editions.
+    - name: "@ai-workspace-lab/dsh-subagent-antigravity"
+      version: "workspace:*"
+      source: workspace:packages/dsh-subagent-antigravity
+      bundleLayer: true
+      desktop_enabled: true
+      cloud_web_enabled: false
+      reason: Local agy desktop CLI subagent excluded from multi-tenant cloud web.
+    - name: "@deepseek-ai/dsh-browser-use"
+      version: 0.4.0-rc.1
+      source: npm
+      bundleLayer: false
+      mountedBy: "@ai-workspace-lab/dsh-browser-use-bundle"
+      desktop_enabled: true
+      cloud_web_enabled: false
+      reason: Local Chrome/Playwright browser automation mounted by dsh-browser-use-bundle.
+    - name: "@deepseek-ai/dsh-experimental-browser-use-playwright-mcp"
+      version: 0.4.0-rc.1
+      source: npm
+      bundleLayer: false
+      mountedBy: "@ai-workspace-lab/dsh-browser-use-bundle"
+      desktop_enabled: true
+      cloud_web_enabled: false
+      reason: Local Playwright MCP browser driver mounted by dsh-browser-use-bundle.
+    - name: "@deepseek-ai/dsh-subagent-claude-code"
+      version: 0.4.0-rc.1
+      source: npm
+      bundleLayer: true
+      desktop_enabled: true
+      cloud_web_enabled: false
+      reason: Excluded on cloud-web to enforce strict No Claude policy.
+    - name: "@goodandready/dsh-ollama-cloud-provider"
+      version: 0.1.46
+      source: npm
+      bundleLayer: true
+      desktop_enabled: true
+      cloud_web_enabled: true
+      reason: Shared cloud LLM provider enabled in both editions.
+    - name: "@ai-workspace-lab/dsh-nvidia-cloud-provider"
+      legacyAlias: "@haitaopanhq/dsh-nvidia-cloud-provider"
+      version: "workspace:*"
+      source: workspace:packages/dsh-nvidia-cloud-provider
+      bundleLayer: true
+      desktop_enabled: true
+      cloud_web_enabled: true
+      reason: Shared cloud LLM provider enabled in both editions.
+    - name: "@ai-workspace-lab/dsh-aistudio-cloud-provider"
+      version: "workspace:*"
+      source: workspace:packages/dsh-aistudio-cloud-provider
+      bundleLayer: true
+      desktop_enabled: true
+      cloud_web_enabled: true
+      reason: Shared Google AI Studio LLM provider enabled in both editions.
+    - name: "@linxin666/dsh-client-ui-task-board"
+      version: 0.4.41
+      source: npm
+      bundleLayer: true
+      desktop_enabled: true
+      cloud_web_enabled: true
+      reason: Shared task board UI enabled in both editions.
+    - name: "@nanmicoder/dsh-agent-teams"
+      version: 0.1.34
+      source: npm
+      bundleLayer: true
+      desktop_enabled: true
+      cloud_web_enabled: true
+      reason: Shared AgentTeams runtime enabled in both editions.
+    - name: ds-harness-remote
+      version: 0.6.12
+      source: npm
+      bundleLayer: true
+      desktop_enabled: true
+      cloud_web_enabled: false
+      reason: Local desktop host bridge / local codex binary excluded from cloud web.
+    - name: dsh-better-sidebar
+      version: 0.36.0
+      source: npm
+      bundleLayer: true
+      desktop_enabled: true
+      cloud_web_enabled: true
+      reason: Shared sidebar enhancement UI enabled in both editions.
+    - name: "@ai-workspace-lab/dsh-browser-use-bundle"
+      legacyAlias: dsh-browser-use-bundle
+      version: "workspace:*"
+      source: workspace:packages/dsh-browser-use-bundle
+      bundleLayer: true
+      desktop_enabled: true
+      cloud_web_enabled: false
+      reason: Local desktop Playwright/Chrome automation bundle (mounts 2 child packages).
+    - name: dsh-chat-import
+      version: 0.27.3
+      source: npm
+      bundleLayer: true
+      desktop_enabled: true
+      cloud_web_enabled: false
+      reason: Host dotfile importer reading local ~/.claude and ~/.codex paths.
+    - name: dsh-deja
+      version: 0.26.3
+      source: npm
+      bundleLayer: true
+      desktop_enabled: true
+      cloud_web_enabled: true
+      reason: Shared memory/recall plugin enabled in both editions.
+    - name: dsh-slack
+      version: 0.7.2
+      source: npm
+      bundleLayer: true
+      desktop_enabled: true
+      cloud_web_enabled: true
+      reason: Shared Slack connector enabled in both editions.
+    - name: "@ai-workspace-lab/dsh-profile-backup-rollback-and-cloud-sync"
+      version: "workspace:*"
+      source: workspace:packages/dsh-profile-backup-rollback-and-cloud-sync
+      bundleLayer: true
+      deduplicatedWithDistroPlugins: true
+      desktop_enabled: true
+      cloud_web_enabled: true
+      reason: Shared profile backup/sync bundle (also listed in distroPlugins; counted once).
+  distroPlugins:
+    - name: "@ai-workspace-lab/dsh-xworkmate-account"
+      version: "workspace:*"
+      source: workspace:packages/dsh-xworkmate-account
+      bundleLayer: true
+      desktop_enabled: true
+      cloud_web_enabled: true
+      reason: Core account and accounts.svc.plus reverse SSO / frame-ancestors middleware.
+    - name: "@ai-workspace-lab/dsh-bridge-connector"
+      version: "workspace:*"
+      source: workspace:packages/dsh-bridge-connector
+      bundleLayer: true
+      desktop_enabled: true
+      cloud_web_enabled: true
+      reason: Core xworkmate-bridge RPC connector enabled in both editions.
+    - name: "@ai-workspace-lab/dsh-profile-backup-rollback-and-cloud-sync"
+      version: "workspace:*"
+      source: workspace:packages/dsh-profile-backup-rollback-and-cloud-sync
+      bundleLayer: true
+      deduplicatedWithDefaultPlugins: true
+      desktop_enabled: true
+      cloud_web_enabled: true
+      reason: Deduplicated with defaultPlugins entry of the same name.
+    - name: "@ai-workspace-lab/xworkmate-ui"
+      version: "workspace:*"
+      source: workspace:packages/xworkmate-ui
+      bundleLayer: true
+      desktop_enabled: true
+      cloud_web_enabled: true
+      reason: Core XWorkmate UI branding and 11 AgentTeams scenario templates.
+  cloud_web_extensions:
+    state: declared_metadata_pending_mount
+    notes: >-
+      Declared in distro.manifest.json editions.cloud-web.cloudExtensions;
+      not yet mounted into the 17 active core bundles.
+    plugins:
+      - name: dsh-litellm-panel
+        repository: https://github.com/shipyard-products/dsh-litellm-panel
+        state: declared_metadata_pending_mount
+      - name: dsh-isolated-workspaces
+        repository: https://github.com/shipyard-products/dsh-isolated-workspaces
+        state: declared_metadata_pending_mount
+      - name: dsh-daily-backup
+        repository: https://github.com/shipyard-products/dsh-daily-backup
+        state: declared_metadata_pending_mount
+      - name: dsh-butler-memory
+        repository: https://github.com/shipyard-products/dsh-butler-memory
+        state: declared_metadata_pending_mount
+      - name: dsh-mcp-manager
+        repository: https://github.com/shipyard-products/dsh-mcp-manager
+        allowNonAdminStdio: false
+        state: declared_metadata_pending_mount
+    connectors:
+      - name: owl
+        state: declared_metadata_pending_mount
+      - name: otel-prom
+        state: declared_metadata_pending_mount
+      - name: workbench-analytics
+        state: declared_metadata_pending_mount
+      - name: sre-agent-loop
+        state: declared_metadata_pending_mount
+      - name: release-agent-loop
+        state: declared_metadata_pending_mount

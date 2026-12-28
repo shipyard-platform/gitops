@@ -230,6 +230,8 @@ spec:
       dsh_version: 0.4.0-rc.1
       distro_version: v1.2.7
       profile: xworkmate-distro
+      runtime_edition: cloud-web
+      plugin_editions_ref: topology/prod/selfhost/xworkmate-dsh-plugin-editions.yaml
       node_major: 24
       pnpm_version: 12.4.2
       listen_host: 127.0.0.1
