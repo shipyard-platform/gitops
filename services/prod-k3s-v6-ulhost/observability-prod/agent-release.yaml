@@ -31,6 +31,31 @@ spec:
   chartRef:
     kind: OCIRepository
     name: observability-agent-chart
+  # Allow queue recovery before liveness probes start. Keep readiness checks
+  # and steady-state liveness thresholds unchanged.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: observability-otel-collector
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: observability-otel-collector
+              spec:
+                template:
+                  spec:
+                    containers:
+                      - name: otel-collector
+                        startupProbe:
+                          httpGet:
+                            path: /
+                            port: health
+                          periodSeconds: 5
+                          timeoutSeconds: 3
+                          failureThreshold: 42
   values:
     fullnameOverride: observability-agent
     nodeExporter:
@@ -213,7 +238,7 @@ spec:
       fileStorage:
         fsync: false
         compaction:
-          onStart: true
+          onStart: false
           onRebound: true
           reboundNeededThresholdMib: 64
           reboundTriggerThresholdMib: 128
@@ -303,7 +328,7 @@ spec:
             create_directory: true
             fsync: false
             compaction:
-              on_start: true
+              on_start: false
               on_rebound: true
               directory: /var/lib/otelcol/queue
               rebound_needed_threshold_mib: 64
