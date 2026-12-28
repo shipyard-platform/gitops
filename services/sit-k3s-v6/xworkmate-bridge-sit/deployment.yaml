@@ -44,6 +44,22 @@ spec:
                   name: xworkmate-bridge-sit-runtime
                   key: BRIDGE_ACCOUNTS_SERVICE_TOKEN
                   optional: true
+            - name: OTEL_SDK_DISABLED
+              value: "true"
+            - name: OTEL_SERVICE_NAME
+              value: xworkmate-cloud
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: deployment.environment=sit,service.version=v1.1.0
+            - name: OTEL_EXPORTER_OTLP_PROTOCOL
+              value: grpc
+            - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+              value: http://observability-observability-stack.observability-sit.svc:4317
+            - name: OTEL_EXPORTER_OTLP_METRICS_ENDPOINT
+              value: http://observability-observability-stack.observability-sit.svc:4317
+            - name: OTEL_TRACES_SAMPLER
+              value: parentbased_traceidratio
+            - name: OTEL_TRACES_SAMPLER_ARG
+              value: "1.0"
           ports:
             - name: http
               containerPort: 8787

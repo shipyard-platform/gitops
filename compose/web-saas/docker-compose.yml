@@ -145,9 +145,15 @@ services:
       - /etc/xcontrol/web-saas/secrets.env
     environment:
       BRIDGE_ACCOUNTS_INTROSPECTION_URL: "http://accounts:8080/api/internal/bridge/credentials/introspect"
-      OTEL_SERVICE_NAME: "web-saas-xworkmate-bridge"
+      OTEL_SERVICE_NAME: "xworkmate-cloud"
       OTEL_SERVICE_INSTANCE_ID: "web-saas-xworkmate-bridge"
       OTEL_ENVIRONMENT: "${DEPLOY_ENV:?set in .env.<env>}"
+      OTEL_RESOURCE_ATTRIBUTES: "deployment.environment=${DEPLOY_ENV:?set in .env.<env>},service.version=${XWORKMATE_BRIDGE_VERSION:-v1.1.0}"
+      OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "http://otel-collector:4317"
+      OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: "http://otel-collector:4317"
+      OTEL_TRACES_SAMPLER: "parentbased_traceidratio"
+      OTEL_TRACES_SAMPLER_ARG: "${OTEL_TRACES_SAMPLER_ARG:-0.05}"
     expose:
       - "8787"
     networks:

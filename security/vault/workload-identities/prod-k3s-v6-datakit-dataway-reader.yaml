@@ -14,4 +14,4 @@ spec:
   token_ttl: 10m
   token_max_ttl: 10m
   token_explicit_max_ttl: 10m
-  token_policies: [prod-k3s-v6-datakit-dataway-reader]
+  token_policies: [prod-k3s-v6-datakit-dataway-reader, prod-feature-flags-reader]
