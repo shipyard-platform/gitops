@@ -1,5 +1,6 @@
-# Isolated optional OTel Collector branch for Guance GFeature delta metrics & gfeature.evaluate spans.
-# Keeps core neutral observability-otel-collector (obs-ingest / VictoriaStack) completely untouched.
+# Isolated optional OTel Collector branch for Guance GFeature delta metrics.
+# Traces stay on the central Collector so business parents are preserved.
+# The neutral obs-ingest branch receives unchanged attributes.
 # Requires Vault policy `prod-feature-flags-reader` attached to JWT role
 # `prod-k3s-v6-datakit-dataway-reader` (mount `jwt-prod-k3s-prod-k3s-v6`) so ESO can sync
 # `kv/data/prod/services/feature-flags/runtime/gfeature#client_token`.
@@ -73,17 +74,10 @@ data:
           - 'set(datapoint.attributes["gfeature.flag_version"], datapoint.attributes["feature_flag.version"]) where datapoint.attributes["feature_flag.version"] != nil'
           - 'set(datapoint.attributes["gfeature.outcome"], "success")'
           - 'set(datapoint.attributes["gfeature.outcome"], "error") where datapoint.attributes["feature_flag.result.reason"] == "ERROR" or datapoint.attributes["feature_flag.result.reason"] == "error" or (datapoint.attributes["error.type"] != nil and datapoint.attributes["error.type"] != "")'
-          - 'keep_keys(datapoint.attributes, ["feature_flag.key", "feature_flag.result.reason", "feature_flag.result.variant", "gfeature.environment", "gfeature.flag_version", "gfeature.outcome"])'
-      filter/traces:
-        error_mode: ignore
-        traces:
-          span:
-            - 'name != "gfeature.evaluate"'
-      transform/traces:
-        error_mode: ignore
-        trace_statements:
-          - 'keep_keys(resource.attributes, ["service.name", "service.instance.id", "deployment.environment", "deployment.environment.name"])'
-          - 'keep_keys(span.attributes, ["feature_flag.key", "feature_flag.result.variant", "feature_flag.result.reason", "feature_flag.provider.name", "feature_flag.version", "gfeature.environment", "gfeature.flag_version", "gfeature.outcome", "error.type"])'
+          - 'set(datapoint.attributes["gfeature.flag_key"], datapoint.attributes["feature_flag.key"])'
+          - 'set(datapoint.attributes["feature_flag.provider.name"], "gfeature")'
+          - 'set(datapoint.attributes["gfeature.reason"], datapoint.attributes["feature_flag.result.reason"])'
+          - 'keep_keys(datapoint.attributes, ["gfeature.flag_key", "feature_flag.provider.name", "gfeature.reason", "feature_flag.key", "feature_flag.result.reason", "feature_flag.result.variant", "gfeature.environment", "gfeature.flag_version", "gfeature.outcome"])'
       batch/flags:
         send_batch_size: 256
         timeout: 10s
@@ -120,10 +114,6 @@ data:
           receivers: [otlp/flags]
           processors: [memory_limiter, filter/flags, cumulative_to_delta/flags, transform/flags, batch/flags]
           exporters: [otlphttp/guance]
-        traces/flags:
-          receivers: [otlp/flags]
-          processors: [memory_limiter, filter/traces, transform/traces, batch/flags]
-          exporters: [otlphttp/guance]
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -144,6 +134,8 @@ spec:
       app.kubernetes.io/name: observability-gfeature-collector
   template:
     metadata:
+      annotations:
+        delivery.svc.plus/config-revision: "20261228-flag-attributes-v2"
       labels:
         app.kubernetes.io/name: observability-gfeature-collector
         app.kubernetes.io/part-of: observability-agent
