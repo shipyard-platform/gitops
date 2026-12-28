@@ -1,0 +1,170 @@
+apiVersion: inventory.svc.plus/v1
+kind: CMDBCollectionScope
+metadata:
+  name: finops-multicloud-readonly
+  labels:
+    domain: finops
+    mode: readonly
+    owner: platform-ops
+spec:
+  runtime:
+    environment: shared
+    database: cmdb
+    schedule_enabled: true
+    interval_seconds: 21600
+    freshness_seconds: 28800
+    identity_status: pending-vault-readonly-binding
+    bootstrap_enabled: false
+  attribution_contract:
+    canonical_id_source: cmdb-reconciliation
+    required_labels:
+      - app
+      - service
+      - env
+      - owner
+      - tier
+      - cost_center
+    fallback_bucket: unallocated
+  database_secret_refs:
+    reader: kv/shared/svc.plus/services/observability/database/cmdb/reader
+    writer: kv/shared/svc.plus/services/observability/database/cmdb/writer
+  collectors:
+    # --- GCP (10 unique projects across 5 authenticated operator accounts) ---
+    - name: gcp-xworktech-prod
+      enabled: true
+      provider: gcp
+      kind: inventory-and-billing
+      project: xworktech-prod
+      account_hint: haitaopanhq@gmail.com
+      billing_account_id: 017E85-6BA479-C7F16F
+      scope: prod
+      identity_ref: kv/prod/svc.plus/cloud/gcp/xworktech-prod/federation/cmdb-readonly
+    - name: gcp-gen-lang-client-0859439666
+      enabled: true
+      provider: gcp
+      kind: inventory-and-billing
+      project: gen-lang-client-0859439666
+      account_hint: haitaopanhq@gmail.com
+      billing_account_id: 017E85-6BA479-C7F16F
+      scope: shared
+      identity_ref: kv/shared/svc.plus/cloud/gcp/gen-lang-client-0859439666/federation/cmdb-readonly
+    - name: gcp-xworktech-canary
+      enabled: true
+      provider: gcp
+      kind: inventory-and-billing
+      project: xworktech-canary
+      account_hint: astral3100@gmail.com
+      billing_account_id: 015179-438F3F-D71E2A
+      scope: canary
+      identity_ref: kv/shared/svc.plus/cloud/gcp/xworktech-canary/federation/cmdb-readonly
+    - name: gcp-project-16efb8c4-6313-4ec4-a2c
+      enabled: true
+      provider: gcp
+      kind: inventory-and-billing
+      project: project-16efb8c4-6313-4ec4-a2c
+      account_hint: astral3100@gmail.com
+      billing_account_id: 015179-438F3F-D71E2A
+      scope: shared
+      identity_ref: kv/shared/svc.plus/cloud/gcp/project-16efb8c4-6313-4ec4-a2c/federation/cmdb-readonly
+    - name: gcp-gen-lang-client-0794999650
+      enabled: true
+      provider: gcp
+      kind: inventory-and-billing
+      project: gen-lang-client-0794999650
+      account_hint: astral3100@gmail.com
+      billing_account_id: 0185CE-B66A9E-DC3CB2
+      scope: shared
+      identity_ref: kv/shared/svc.plus/cloud/gcp/gen-lang-client-0794999650/federation/cmdb-readonly
+    - name: gcp-cloudsvcdesign-410805
+      enabled: true
+      provider: gcp
+      kind: inventory-and-billing
+      project: cloudsvcdesign-410805
+      account_hint: haitaopan@xworktech.com
+      billing_api_status: disabled-on-project-681255809395
+      scope: shared
+      identity_ref: kv/shared/svc.plus/cloud/gcp/cloudsvcdesign-410805/federation/cmdb-readonly
+    - name: gcp-xworktech-analytics
+      enabled: true
+      provider: gcp
+      kind: inventory-and-billing
+      project: xworktech-analytics
+      account_hint: haitaopan@xworktech.com
+      billing_api_status: disabled-on-project-681255809395
+      scope: shared
+      identity_ref: kv/shared/svc.plus/cloud/gcp/xworktech-analytics/federation/cmdb-readonly
+    - name: gcp-gen-lang-client-0704501405
+      enabled: true
+      provider: gcp
+      kind: inventory-and-billing
+      project: gen-lang-client-0704501405
+      account_hint: haitaopan@xworktech.com
+      billing_api_status: disabled-on-project-681255809395
+      scope: shared
+      identity_ref: kv/shared/svc.plus/cloud/gcp/gen-lang-client-0704501405/federation/cmdb-readonly
+    - name: gcp-gen-lang-client-0648439732
+      enabled: true
+      provider: gcp
+      kind: inventory-and-billing
+      project: gen-lang-client-0648439732
+      account_hint: manbuzhe2010@gmail.com
+      billing_account_id: 01528B-E57FBB-CE441D
+      scope: prod
+      identity_ref: kv/prod/svc.plus/cloud/gcp/gen-lang-client-0648439732/federation/cmdb-readonly
+    - name: gcp-gen-lang-client-0682279867
+      enabled: true
+      provider: gcp
+      kind: inventory-only
+      project: gen-lang-client-0682279867
+      account_hint: manbuzhe2026@gmail.com
+      billing_enabled: false
+      scope: sandbox
+      identity_ref: kv/shared/svc.plus/cloud/gcp/gen-lang-client-0682279867/federation/cmdb-readonly
+    # --- Cloudflare (2 accounts under haitaopanhq@gmail.com) ---
+    - name: cloudflare-svc-design
+      enabled: true
+      provider: cloudflare
+      kind: edge-inventory
+      account_id: e71be5efb76a6c54f78f008da4404f00
+      account_name: svc-design
+      products: [workers, pages, d1, kv, r2]
+      scope: shared
+      identity_ref: kv/shared/svc.plus/cloud/cloudflare/svc-design/cmdb-readonly
+    - name: cloudflare-haitaopanhq-default
+      enabled: true
+      provider: cloudflare
+      kind: edge-inventory
+      account_id: bbe58bf040cc4495cfd35d8755b32b90
+      account_name: haitaopanhq-default
+      products: [workers, pages, d1, kv, r2]
+      scope: sandbox
+      identity_ref: kv/shared/svc.plus/cloud/cloudflare/haitaopanhq-default/cmdb-readonly
+    # --- Linode / Akamai Cloud ---
+    - name: linode-haitaopanhq
+      enabled: true
+      provider: linode
+      kind: compute-and-billing
+      account_hint: haitaopanhq@gmail.com
+      products: [linodes, volumes, nodebalancers, images, firewalls, databases, lke, invoices]
+      scope: shared
+      identity_ref: kv/shared/svc.plus/cloud/linode/haitaopanhq/cmdb-readonly
+  pending_providers:
+    - provider: linode
+      account_hint: manbuzhe2026
+      enabled: false
+      reason: declared-in-uat-ai-aggregator-but-local-cli-missing
+    - provider: aws
+      account_id: "950604983695"
+      enabled: false
+      reason: session-expired-and-readonly-federation-pending
+    - provider: azure
+      enabled: false
+      reason: login-expired-and-subscription-readonly-pending
+    - provider: ucloud
+      enabled: false
+      products: [light-server]
+      locations: [jpn-tky, us-ca, hk, ph-mnl]
+      reason: native-account-region-product-api-and-readonly-identity-pending
+    - provider: surfercloud
+      enabled: false
+      reason: external-provider-price-book-pending
