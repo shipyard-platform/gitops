@@ -9,7 +9,7 @@
 # 2. 停用商业服务 / 截断商业计费 (Stop / Cut-off Commercial Telemetry):
 #    - 方式 A (物理卸载，彻底停止上报): 在 kustomization.yaml 中注释 datakit-helmrelease.yaml，Flux 自动裁剪 DaemonSet
 #    - SIT 与 PROD 统一使用 observability/datakit/hk-commercial (cn6-openway.guance.com)。
-#    - 方式 C (就地静默缩容): 在 values.workload 中将 kind 设为 Deployment 并指定 replicas: 1，Pod 缩容为 0
+#    - 方式 C (就地静默缩容): 在 values.workload 中将 kind 设为 Deployment 并指定 replicas: 0，Pod 缩容为 0
 # ==============================================================================
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
