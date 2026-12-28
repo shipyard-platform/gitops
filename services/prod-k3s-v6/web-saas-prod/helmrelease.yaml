@@ -33,7 +33,7 @@ spec:
                 template:
                   metadata:
                     annotations:
-                      delivery.svc.plus/rollout-revision: "20261228-guance-gfeature-v3"
+                      delivery.svc.plus/rollout-revision: "20261228-accounts-timeout-1000ms"
                   spec:
                     volumes:
                       - name: accounts-controller-config
@@ -103,6 +103,8 @@ spec:
                             value: https://appleid.apple.com,https://xworkmate-cloud.svc.plus,https://xworkmate-remote-desktop.svc.plus,https://xworkmate.svc.plus
                           - name: FLAG_BACKEND
                             value: "guance"
+                          - name: FLAG_UPSTREAM_TIMEOUT_MS
+                            value: "1000"
                           - name: OFREP_USE_PREFIX_OVERRIDES
                             value: "false"
                           - name: GFEATURE_ENDPOINT
@@ -396,7 +398,7 @@ spec:
       workload:
         replicas: 0
         env:
-          IMAGE: ghcr.io/shipyard-kit/accounts:sha-360f535109b9fc2ec99e37d2298c6e662724911d@sha256:8e63769901846793b08403b7fdbe777c0f0e1c0bf5174a14c94c5cbebbcb4d5d
+          IMAGE: ghcr.io/shipyard-kit/accounts:sha-f44fa33afe47ecf44814f4353ac8ee1811a50b4a@sha256:08fa8c30c7a7cfc8608b06ec064c272ca0a6fa61456285e20323ced96f7981f1
           DB_HOST: postgresql-postgresql.postgresql-prod.svc.cluster.local
           DB_PORT: '5432'
           POSTGRES_USER: postgres
@@ -424,7 +426,7 @@ spec:
         - accounts-db-runtime
         - accounts-bootstrap
         - accounts-stripe
-        image: ghcr.io/shipyard-kit/accounts:sha-360f535109b9fc2ec99e37d2298c6e662724911d@sha256:8e63769901846793b08403b7fdbe777c0f0e1c0bf5174a14c94c5cbebbcb4d5d
+        image: ghcr.io/shipyard-kit/accounts:sha-f44fa33afe47ecf44814f4353ac8ee1811a50b4a@sha256:08fa8c30c7a7cfc8608b06ec064c272ca0a6fa61456285e20323ced96f7981f1
         probes:
           startupProbe:
             httpGet:
