@@ -515,3 +515,29 @@ spec:
       state: declared_metadata_pending_mount
     - name: release-agent-loop
       state: declared_metadata_pending_mount
+  optional_plugins:
+  - name: '@ai-workspace-lab/dsh-gfeature-flags'
+    version: workspace:*
+    source: workspace:packages/dsh-gfeature-flags
+    distro_package_dir: packages/dsh-gfeature-flags
+    built_in: false
+    enabled: false
+    user_toggleable: true
+    removable: true
+    bundle_layer: true
+    editions:
+    - desktop
+    - cloud-web
+    visibility: admin
+    visible_to_roles:
+    - admin
+    - operator
+    platforms:
+    - darwin
+    - linux
+    - win32
+    flag_keys:
+    - panel-ai-workspace-cloud-web
+    - xworkmate-web-canary-cohort
+    reason: Optional opt-in Guance GFeature OpenFeature plugin (admin HTTP API, zero-dep
+      CLI, and DSH tool descriptors); not mounted by default.
