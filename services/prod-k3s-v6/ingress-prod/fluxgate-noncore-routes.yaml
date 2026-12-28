@@ -1,7 +1,11 @@
 # Pluggable Traefik -> Fluxgate hybrid routing for non-core / edge services:
 # - portal-public-config
 # - task-session-orchestrator
-# - xworkmate-profile-bridge
+#
+# Note: xworkmate-profile-bridge (/api/auth/xworkmate/* and
+# /api/internal/bridge/credentials/introspect) stays routed directly to core
+# web-saas-accounts:80 until the edge worker supports opaque xc_session auth,
+# shared PostgreSQL bridge_credentials storage, and INTERNAL_SERVICE_TOKEN.
 #
 # Core services (accounts IAM/auth/billing, console, content, vault, observability)
 # remain directly routed by traefik-ingress (prod-platform-routes).
@@ -42,9 +46,7 @@ spec:
         PathPrefix(`/api/task-sessions`) ||
         PathPrefix(`/api/v1/namespaces`) ||
         PathPrefix(`/api/v1/sessions`) ||
-        PathPrefix(`/api/internal/task-scheduler`) ||
-        PathPrefix(`/api/auth/xworkmate`) ||
-        Path(`/api/internal/bridge/credentials/introspect`)
+        PathPrefix(`/api/internal/task-scheduler`)
         )
       kind: Rule
       priority: 250
