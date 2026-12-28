@@ -5,8 +5,11 @@
 #   1. enabled == false -> DISABLED (schema defaultValue)
 #   2. Ordered rules (condition match; if bucket < rolloutPercent win, else fall through)
 #   3. defaultVariant -> DEFAULT
+# Supported trusted server-overwritten attributes:
+#   userId, tenantId, role, isInternal, plan
+#   (Client-supplied values for these keys are always discarded and overwritten by server session.)
 schemaVersion: 1
-revision: "2026.12.28-r1"
+revision: "2026.12.28-r2"
 
 rules:
   panel-ai-workspace-cloud-web:
@@ -20,6 +23,22 @@ rules:
             values:
               - admin
               - operator
+        variant: on
+        rolloutPercent: 100
+      - name: beta-allowlist-users
+        conditions:
+          - attribute: userId
+            operator: in
+            values:
+              - allowlist-placeholder-replace-me
+        variant: on
+        rolloutPercent: 100
+      - name: beta-allowlist-tenants
+        conditions:
+          - attribute: tenantId
+            operator: in
+            values:
+              - tenant-allowlist-placeholder-replace-me
         variant: on
         rolloutPercent: 100
       - name: progressive-rollout-10pct

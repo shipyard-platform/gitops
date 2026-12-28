@@ -4,7 +4,7 @@
 # (shipyard-kit/frontend-router Cloudflare Worker).
 # Zero secrets, zero runtime IP addresses, YAML-only.
 schemaVersion: 1
-revision: "2026.12.28-r1"
+revision: "2026.12.28-r2"
 
 routing:
   defaultBackend: selfhosted # selfhosted | cloudflare | guance
