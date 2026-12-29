@@ -481,12 +481,10 @@ spec:
               initial_interval: 2s
               max_interval: 30s
               max_elapsed_time: 0s
-          # Same workspace Client Token as the isolated delta metrics pipeline.
+          # DataKit promotes the OFREP version attribute to the trace field
+          # used by CN6 Flag Details and authenticates to the same workspace.
           otlphttp/gfeature:
-            traces_endpoint: "https://cn6-openway.guance.com/otel/v1/traces"
-            headers:
-              X-Token: "${env:GFEATURE_CLIENT_TOKEN}"
-              To-Headless: "true"
+            traces_endpoint: "http://datakit-service.observability-prod.svc:9529/otel/v1/traces"
             encoding: proto
             compression: gzip
             timeout: 15s
@@ -552,11 +550,6 @@ spec:
           value: "50"
       # Distinct env var names avoid colliding with chart-injected OTEL_EXPORTER_OTLP_ENDPOINT (obs-ingest).
       secretEnv:
-        - name: GFEATURE_CLIENT_TOKEN
-          valueFrom:
-            secretKeyRef:
-              name: gfeature-collector-secret
-              key: GFEATURE_CLIENT_TOKEN
         - name: GUANCE_OTLP_ENDPOINT
           valueFrom:
             secretKeyRef:
