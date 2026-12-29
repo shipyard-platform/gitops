@@ -10,6 +10,22 @@ spec:
       vector:
         memory_high: 160M
         memory_max: 192M
+      zram:
+        size_mib: 512
+        algorithm: lz4
+        priority: 100
+    jp-xconnect-02.svc.plus:
+      vector:
+        memory_high: 256M
+        memory_max: 384M
+    jp-xconnect-04.svc.plus:
+      vector:
+        memory_high: 160M
+        memory_max: 192M
+    us-xconnect-01.svc.plus:
+      vector:
+        memory_high: 160M
+        memory_max: 192M
   node_maintenance:
     vector:
       internal_metrics_scrape_interval_secs: 30
