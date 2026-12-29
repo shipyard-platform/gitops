@@ -113,27 +113,54 @@ data:
         tmp.write_text(json.dumps(state, indent=2, sort_keys=True))
         tmp.replace(STATE_FILE)
 
+    def _replay_one(entry_meta, payload, targets):
+        path = entry_meta.get("path")
+        if path not in ROUTES:
+            raise ValueError(f"unsupported path: {path}")
+        if len(payload) != entry_meta.get("size"):
+            raise ValueError("payload length mismatch")
+        if hashlib.sha256(payload).hexdigest() != entry_meta.get("sha256"):
+            raise ValueError("payload sha256 mismatch")
+
+        base_url, target_path = ROUTES[path]
+        headers = {}
+        for k, vals in (entry_meta.get("headers") or {}).items():
+            if k.lower() in ALLOWED_HEADERS and vals:
+                headers[k] = vals[0]
+        status, _ = targets[base_url].request("POST", target_path, body=payload, headers=headers)
+        if status not in (200, 204):
+            raise RuntimeError(f"unexpected ingest status {status}")
+
     def replay_batch(raw_bytes, targets):
         nl = raw_bytes.find(b"\n")
         if nl <= 0:
             raise ValueError("missing batch metadata header")
         meta = json.loads(raw_bytes[:nl])
         payload = raw_bytes[nl + 1:]
-        if meta.get("version") != 1 or meta.get("path") not in ROUTES:
-            raise ValueError(f"unsupported path: {meta.get('path')}")
+        version = meta.get("version")
+        if version == 1:
+            _replay_one(meta, payload, targets)
+            return
+        if version != 2:
+            raise ValueError(f"unsupported archive version: {version}")
         if len(payload) != meta.get("size"):
-            raise ValueError("payload length mismatch")
+            raise ValueError("bundle payload length mismatch")
         if hashlib.sha256(payload).hexdigest() != meta.get("sha256"):
-            raise ValueError("payload sha256 mismatch")
-
-        base_url, target_path = ROUTES[meta["path"]]
-        headers = {}
-        for k, vals in (meta.get("headers") or {}).items():
-            if k.lower() in ALLOWED_HEADERS and vals:
-                headers[k] = vals[0]
-        status, _ = targets[base_url].request("POST", target_path, body=payload, headers=headers)
-        if status not in (200, 204):
-            raise RuntimeError(f"unexpected ingest status {status}")
+            raise ValueError("bundle payload sha256 mismatch")
+        entries = meta.get("entries") or []
+        if not entries:
+            raise ValueError("empty v2 bundle entries")
+        if meta.get("count") not in (None, len(entries)):
+            raise ValueError("bundle entry count mismatch")
+        offset = 0
+        for entry in entries:
+            sz = int(entry["size"])
+            if sz <= 0 or offset + sz > len(payload):
+                raise ValueError("invalid bundle entry size")
+            _replay_one(entry, payload[offset:offset + sz], targets)
+            offset += sz
+        if offset != len(payload):
+            raise ValueError("trailing bytes in bundle payload")
 
     def fetch_and_replay(key, auth):
         archive_client, targets = thread_clients()
