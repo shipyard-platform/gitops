@@ -5,6 +5,11 @@ metadata:
   project: svc.plus
   environment: prod
 spec:
+  node_maintenance_overrides:
+    jp-xconnect-01.svc.plus:
+      vector:
+        memory_high: 160M
+        memory_max: 192M
   node_maintenance:
     vector:
       internal_metrics_scrape_interval_secs: 30
