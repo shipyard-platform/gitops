@@ -67,6 +67,9 @@ data:
         error_mode: propagate
         metric_statements:
           - 'keep_keys(resource.attributes, ["service.name", "service.instance.id"])'
+          # CN6 Flag Details selects GFeature's known SDK scope names. Use its
+          # Go scope as the wire alias for this isolated OFREP export.
+          - 'set(scope.name, "github.com/GuanceCloud/gfeature-go/pkg/gfeature") where scope.name == "xworkmate.ofrep.gateway"'
           - 'keep_keys(scope.attributes, [])'
           - 'set(metric.name, "gfeature.evaluations") where metric.name == "ofrep_evaluations_total"'
           - 'set(metric.name, "gfeature.evaluation.duration") where metric.name == "ofrep_evaluation_duration_ms"'
@@ -139,7 +142,7 @@ spec:
   template:
     metadata:
       annotations:
-        delivery.svc.plus/config-revision: "20261228-flag-attributes-v3"
+        delivery.svc.plus/config-revision: "20261229-flag-scope-v4"
       labels:
         app.kubernetes.io/name: observability-gfeature-collector
         app.kubernetes.io/part-of: observability-agent
