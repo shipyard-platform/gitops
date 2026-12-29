@@ -405,6 +405,17 @@ spec:
             check_interval: 1s
             limit_mib: 88
             spike_limit_mib: 24
+          # Route all Portal spans together so that HTTP ancestors stay in the trace.
+          filter/drop_portal:
+            error_mode: propagate
+            traces:
+              span:
+                - 'resource.attributes["service.name"] == "web-saas-console"'
+          filter/portal_only:
+            error_mode: propagate
+            traces:
+              span:
+                - 'resource.attributes["service.name"] != "web-saas-console"'
           filter/drop_probes:
             error_mode: ignore
             traces:
@@ -470,6 +481,24 @@ spec:
               initial_interval: 2s
               max_interval: 30s
               max_elapsed_time: 0s
+          # Same workspace Client Token as the isolated delta metrics pipeline.
+          otlphttp/gfeature:
+            traces_endpoint: "https://cn6-openway.guance.com/otel/v1/traces"
+            headers:
+              X-Token: "${env:GFEATURE_CLIENT_TOKEN}"
+              To-Headless: "true"
+            encoding: proto
+            compression: gzip
+            timeout: 15s
+            sending_queue:
+              enabled: true
+              num_consumers: 1
+              queue_size: 32
+            retry_on_failure:
+              enabled: true
+              initial_interval: 2s
+              max_interval: 30s
+              max_elapsed_time: 60s
           otlphttp/guance:
             # DataWay standard token returns HTTP 403 kodo.tokenScopeMismatch with X-Token/To-Headless headers;
             # verified HTTP 200 with ?token=<token> query parameter on cn6-openway.guance.com/v1/write/tracing.
@@ -510,8 +539,12 @@ spec:
               exporters: [otlphttp/obs_ingest]
             traces/guance:
               receivers: [otlp]
-              processors: [memory_limiter, filter/drop_probes, transform/flag_spans, resource/cluster, batch]
+              processors: [memory_limiter, filter/drop_portal, filter/drop_probes, transform/flag_spans, resource/cluster, batch]
               exporters: [otlphttp/guance]
+            traces/gfeature:
+              receivers: [otlp]
+              processors: [memory_limiter, filter/portal_only, filter/drop_probes, transform/flag_spans, resource/cluster, batch]
+              exporters: [otlphttp/gfeature]
       env:
         - name: GOMEMLIMIT
           value: "80MiB"
@@ -519,6 +552,11 @@ spec:
           value: "50"
       # Distinct env var names avoid colliding with chart-injected OTEL_EXPORTER_OTLP_ENDPOINT (obs-ingest).
       secretEnv:
+        - name: GFEATURE_CLIENT_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: gfeature-collector-secret
+              key: GFEATURE_CLIENT_TOKEN
         - name: GUANCE_OTLP_ENDPOINT
           valueFrom:
             secretKeyRef:
