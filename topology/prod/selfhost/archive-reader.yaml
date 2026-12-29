@@ -1,0 +1,8 @@
+schema: archive-reader/v1
+host: hk-xconnect-02.svc.plus
+reader:
+  sha256: 5bc85ea7aa6c5a66e717219f133ee963d3576793c27ab53c8178bd798af363b4
+  go_memory_mib: 192
+  high_mib: 320
+  max_mib: 448
+collector_enabled: false
