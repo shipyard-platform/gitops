@@ -74,40 +74,6 @@ spec:
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
-  name: prod-xworkmate-content-hybrid
-  namespace: ingress-prod
-spec:
-  entryPoints:
-    - websecure
-  routes:
-    - match: >-
-        Host(`xworkmate.com`) &&
-        (Path(`/docs`) || PathPrefix(`/docs/`) || Path(`/blogs`) || PathPrefix(`/blogs/`) || Path(`/blog`) || PathPrefix(`/blog/`) || Path(`/ebooks`) || PathPrefix(`/ebooks/`)) &&
-        HeaderRegexp(`User-Agent`, `(?i)(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|anthropic-ai|PerplexityBot|Bytespider|CCBot|Amazonbot|meta-externalagent|Googlebot|bingbot|YandexBot|Baiduspider|Sogou|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|Applebot|DataForSeoBot)`)
-      kind: Rule
-      priority: 280
-      middlewares:
-        - name: crawler-in-flight
-          namespace: ingress-prod
-        - name: crawler-rate-limit
-          namespace: ingress-prod
-      services:
-        - name: fluxgate-content-failover
-          kind: TraefikService
-    - match: >-
-        Host(`xworkmate.com`) &&
-        (Path(`/docs`) || PathPrefix(`/docs/`) || Path(`/blogs`) || PathPrefix(`/blogs/`) || Path(`/blog`) || PathPrefix(`/blog/`) || Path(`/ebooks`) || PathPrefix(`/ebooks/`))
-      kind: Rule
-      priority: 260
-      services:
-        - name: fluxgate-content-failover
-          kind: TraefikService
-  tls:
-    secretName: xworkmate-tls
----
-apiVersion: traefik.io/v1alpha1
-kind: IngressRoute
-metadata:
   name: prod-xworkmate-svc-content-hybrid
   namespace: ingress-prod
 spec:

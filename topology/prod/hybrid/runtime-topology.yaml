@@ -148,9 +148,8 @@ spec:
     # Keep the shared frontend aliases aligned with serverless mode.
     console_aliases:
       - console.svc.plus
-      # xworkmate.com and www.xworkmate.com are unified onto CF Proxy -> VPS Traefik/FluxGate
-      # (matching xworktech.com) and intentionally excluded from frontend-router-prod.
-      - console.xworkmate.com
+      # xworkmate.com, www.xworkmate.com, and console.xworkmate.com are retired to pure 301
+      # redirects (xworktech.com / console.svc.plus); keep only xworktech.com and svc.plus active.
     accounts_host: accounts-serverless-prod.svc.plus
     billing_host: billing.svc.plus
     billing_serverless_host: billing-serverless-prod.svc.plus

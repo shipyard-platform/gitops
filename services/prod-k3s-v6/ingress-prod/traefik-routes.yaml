@@ -154,18 +154,29 @@ spec:
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
-  name: xworkmate-canonical-redirect
+  name: xworkmate-to-xworktech-redirect
   namespace: ingress-prod
 spec:
   redirectRegex:
     regex: "^https?://(?:www\\.)?xworkmate\\.com(?::\\d+)?(.*)$"
-    replacement: "https://xworkmate.com${1}"
+    replacement: "https://xworktech.com${1}"
+    permanent: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: console-xworkmate-to-console-svc-redirect
+  namespace: ingress-prod
+spec:
+  redirectRegex:
+    regex: "^https?://console\\.xworkmate\\.com(?::\\d+)?(.*)$"
+    replacement: "https://console.svc.plus${1}"
     permanent: true
 ---
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
-  name: xworkmate-canonical-http-redirect
+  name: xworkmate-retired-redirect-http
   namespace: ingress-prod
 spec:
   entryPoints:
@@ -175,46 +186,48 @@ spec:
       kind: Rule
       priority: 300
       middlewares:
-        - name: xworkmate-canonical-redirect
+        - name: xworkmate-to-xworktech-redirect
           namespace: ingress-prod
       services:
         - kind: TraefikService
           name: web-saas-console
           namespace: web-saas-prod
----
-apiVersion: traefik.io/v1alpha1
-kind: IngressRoute
-metadata:
-  name: xworkmate-www-https-redirect
-  namespace: ingress-prod
-spec:
-  entryPoints:
-    - websecure
-  routes:
-    - match: Host(`www.xworkmate.com`)
+    - match: Host(`console.xworkmate.com`)
       kind: Rule
       priority: 300
       middlewares:
-        - name: xworkmate-canonical-redirect
+        - name: console-xworkmate-to-console-svc-redirect
           namespace: ingress-prod
       services:
         - kind: TraefikService
           name: web-saas-console
           namespace: web-saas-prod
-  tls:
-    secretName: xworkmate-tls
 ---
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
-  name: prod-xworkmate-console-route
+  name: xworkmate-retired-redirect-https
   namespace: ingress-prod
 spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`xworkmate.com`)
+    - match: Host(`xworkmate.com`) || Host(`www.xworkmate.com`)
       kind: Rule
+      priority: 300
+      middlewares:
+        - name: xworkmate-to-xworktech-redirect
+          namespace: ingress-prod
+      services:
+        - kind: TraefikService
+          name: web-saas-console
+          namespace: web-saas-prod
+    - match: Host(`console.xworkmate.com`)
+      kind: Rule
+      priority: 300
+      middlewares:
+        - name: console-xworkmate-to-console-svc-redirect
+          namespace: ingress-prod
       services:
         - kind: TraefikService
           name: web-saas-console
