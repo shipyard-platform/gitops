@@ -51,6 +51,20 @@ spec:
       xray_dir: /etc/xconnect/tls
     ingress:
       caddy_when_alternate_active: absent
+    services:
+      disabled_units:
+        - obs-central.service
+        - exim4-base.timer
+        - exim4.service
+        - syslog.socket
+        - rsyslog.service
+        - google-osconfig-agent.service
+        - fail2ban.service
+      absent_packages:
+        - exim4-base
+        - exim4-config
+        - exim4-daemon-light
+        - fail2ban
     vector:
       scrape_interval_secs: 60
       internal_metrics_scrape_interval_secs: 60
