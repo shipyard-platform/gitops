@@ -150,3 +150,74 @@ spec:
           namespace: web-saas-prod
   tls:
     secretName: brand-console-tls
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: xworkmate-canonical-redirect
+  namespace: ingress-prod
+spec:
+  redirectRegex:
+    regex: "^https?://(?:www\\.)?xworkmate\\.com(?::\\d+)?(.*)$"
+    replacement: "https://xworkmate.com${1}"
+    permanent: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: xworkmate-canonical-http-redirect
+  namespace: ingress-prod
+spec:
+  entryPoints:
+    - web
+  routes:
+    - match: Host(`xworkmate.com`) || Host(`www.xworkmate.com`)
+      kind: Rule
+      priority: 300
+      middlewares:
+        - name: xworkmate-canonical-redirect
+          namespace: ingress-prod
+      services:
+        - kind: TraefikService
+          name: web-saas-console
+          namespace: web-saas-prod
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: xworkmate-www-https-redirect
+  namespace: ingress-prod
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`www.xworkmate.com`)
+      kind: Rule
+      priority: 300
+      middlewares:
+        - name: xworkmate-canonical-redirect
+          namespace: ingress-prod
+      services:
+        - kind: TraefikService
+          name: web-saas-console
+          namespace: web-saas-prod
+  tls:
+    secretName: xworkmate-tls
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: prod-xworkmate-console-route
+  namespace: ingress-prod
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`xworkmate.com`)
+      kind: Rule
+      services:
+        - kind: TraefikService
+          name: web-saas-console
+          namespace: web-saas-prod
+  tls:
+    secretName: xworkmate-tls

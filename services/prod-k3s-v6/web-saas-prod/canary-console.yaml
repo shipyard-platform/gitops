@@ -19,6 +19,7 @@ spec:
       - console-selfhost-prod-v6.svc.plus
       - console.svc.plus
       - xworktech.com
+      - xworkmate.com
   analysis:
     interval: 15s
     threshold: 5

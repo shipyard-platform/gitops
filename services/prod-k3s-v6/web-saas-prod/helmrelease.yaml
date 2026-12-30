@@ -168,7 +168,7 @@ spec:
                 template:
                   metadata:
                     annotations:
-                      delivery.svc.plus/rollout-revision: "20261229-console-2a0095fe6bec"
+                      delivery.svc.plus/rollout-revision: "20261230-console-b1e819d55c56"
                   spec:
                     containers:
                       - name: console
@@ -249,7 +249,7 @@ spec:
                           - name: OBSERVABILITY_AUTH_USERNAME
                             value: observability
                           - name: FRONTEND_IMAGE
-                            value: ghcr.io/shipyard-kit/console:sha-2a0095fe6bec03aa0b93719ffba049c77d73b081@sha256:5aa4950f7386fc2d7565acc7428c99edc837825b36c5e1c4dd038b5c49e74d41
+                            value: ghcr.io/shipyard-kit/console:sha-b1e819d55c56cb10e47046e76b76f16e55c2fd22@sha256:6cdfefce244db4e36a5b6ab5eef7c89e647fce76ca1d4e75bf62c7b9276329e8
                           - name: BRIDGE_SERVER_URL
                             value: https://xworkmate-cloud.svc.plus
                           - name: LITELLM_RS_BASE_URL
@@ -374,7 +374,7 @@ spec:
       deploymentProfile: single-container
       singleContainer:
         replicas: 0
-        image: ghcr.io/shipyard-kit/console:sha-2a0095fe6bec03aa0b93719ffba049c77d73b081@sha256:5aa4950f7386fc2d7565acc7428c99edc837825b36c5e1c4dd038b5c49e74d41
+        image: ghcr.io/shipyard-kit/console:sha-b1e819d55c56cb10e47046e76b76f16e55c2fd22@sha256:6cdfefce244db4e36a5b6ab5eef7c89e647fce76ca1d4e75bf62c7b9276329e8
         resources:
           requests: {cpu: 100m, memory: 256Mi}
           limits: {cpu: 500m, memory: 512Mi}

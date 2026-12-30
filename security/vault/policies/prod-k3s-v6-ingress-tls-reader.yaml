@@ -3,7 +3,7 @@ apiVersion: security.gitops/v1alpha1
 kind: VaultACLPolicy
 metadata:
   name: prod-k3s-v6-ingress-tls-reader
-  description: Read-only access to svc.plus and xworktech.com TLS certificates for prod-k3s-v6 ingress-prod ESO.
+  description: Read-only access to svc.plus, xworktech.com, and xworkmate.com TLS certificates for prod-k3s-v6 ingress-prod ESO.
 spec:
   paths:
   - path: kv/data/CICD/domains/svc.plus
@@ -16,6 +16,12 @@ spec:
     capabilities:
     - read
   - path: kv/data/prod/platform/domains/xworktech.com
+    capabilities:
+    - read
+  - path: kv/data/CICD/domains/xworkmate.com
+    capabilities:
+    - read
+  - path: kv/data/prod/platform/domains/xworkmate.com
     capabilities:
     - read
   - path: auth/token/lookup-self
