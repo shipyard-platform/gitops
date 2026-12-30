@@ -47,6 +47,8 @@ spec:
         algorithm: lz4
         priority: 100
   node_maintenance:
+    tls:
+      xray_dir: /etc/xconnect/tls
     ingress:
       caddy_when_alternate_active: absent
     vector:
