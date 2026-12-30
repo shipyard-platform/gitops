@@ -27,6 +27,8 @@ spec:
         memory_high: 160M
         memory_max: 192M
   node_maintenance:
+    ingress:
+      caddy_when_alternate_active: absent
     vector:
       internal_metrics_scrape_interval_secs: 30
       reverse_proxy_drop_substring: http.handlers.reverse_proxy
