@@ -63,6 +63,13 @@ spec:
     cdn_alarm_contact_group: ""
     cdn_cas_cert_id: ""
     cdn_tls_vault_path: kv/CICD/domains/svc.plus
+    oss_policy_prefixes:
+      - "releases/*"
+      - "offline-package/*"
+      - "index.html"
+      - "matrix.json"
+      - "llms.txt"
+      - "robots.txt"
     cors_allowed_origins:
       - https://console.svc.plus
       - https://xworktech.com
