@@ -580,7 +580,7 @@ spec:
             }
         }
 
-        xworktech.com xworkmate.com xworkmate.svc.plus {
+        xworktech.com xworkmate.svc.plus {
             # Primary public entry (3-tier ordered fallback):
             # Tier 1: CF Worker Free (weight 100, daily_budget 85000 / 100k free tier)
             # Tier 2: CF Pages direct Free (weight 0, role fallback, unlimited static requests)
