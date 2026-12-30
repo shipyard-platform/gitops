@@ -47,6 +47,8 @@ spec:
         algorithm: lz4
         priority: 100
   node_maintenance:
+    ingress:
+      caddy_when_alternate_active: absent
     vector:
       scrape_interval_secs: 60
       internal_metrics_scrape_interval_secs: 60
