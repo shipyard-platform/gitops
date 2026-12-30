@@ -174,6 +174,146 @@ spec:
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
+  name: prod-xworkmate-static-hybrid
+  namespace: ingress-prod
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: >-
+        Host(`xworkmate.com`) && (
+        Path(`/`) ||
+        Path(`/en`) || Path(`/en/`) ||
+        Path(`/about`) || Path(`/about/`) ||
+        Path(`/company`) || Path(`/company/`) ||
+        Path(`/contact`) || Path(`/contact/`) ||
+        Path(`/prices`) || Path(`/prices/`) ||
+        Path(`/privacy`) || Path(`/privacy/`) ||
+        Path(`/terms`) || Path(`/terms/`) ||
+        Path(`/services`) || Path(`/services/`) ||
+        Path(`/support`) || Path(`/support/`) ||
+        Path(`/support/discussions`) || Path(`/support/discussions/`) ||
+        Path(`/xworkmate-suite`) || Path(`/xworkmate-suite/`) ||
+        Path(`/referral`) || Path(`/referral/`) ||
+        Path(`/products`) || Path(`/products/`) ||
+        Path(`/products/xconnect`) || Path(`/products/xconnect/`) ||
+        Path(`/products/xconnect/referral`) || Path(`/products/xconnect/referral/`) ||
+        Path(`/products/xconnect-zero`) || Path(`/products/xconnect-zero/`) ||
+        Path(`/products/xworkmate`) || Path(`/products/xworkmate/`) ||
+        Path(`/products/open-platform`) || Path(`/products/open-platform/`) ||
+        Path(`/products/ai-workspace`) || Path(`/products/ai-workspace/`) ||
+        Path(`/products/cloud-hub`) || Path(`/products/cloud-hub/`) ||
+        Path(`/xconnect`) || Path(`/xconnect/`) ||
+        Path(`/xscopehub`) || Path(`/xscopehub/`) ||
+        Path(`/xcloudflow`) || Path(`/xcloudflow/`) ||
+        Path(`/global-mesh`) || Path(`/global-mesh/`) ||
+        Path(`/favicon.ico`)
+        ) && !HeaderRegexp(`Accept`, `(?i)text/markdown`) &&
+        HeaderRegexp(`User-Agent`, `(?i)(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|anthropic-ai|PerplexityBot|Bytespider|CCBot|Amazonbot|meta-externalagent|Googlebot|bingbot|YandexBot|Baiduspider|Sogou|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|Applebot|DataForSeoBot)`)
+      kind: Rule
+      priority: 280
+      middlewares:
+        - name: crawler-in-flight
+          namespace: ingress-prod
+        - name: crawler-rate-limit
+          namespace: ingress-prod
+        - name: console-agent-discovery-headers
+          namespace: ingress-prod
+      services:
+        - name: fluxgate-console-failover
+          kind: TraefikService
+    - match: >-
+        Host(`xworkmate.com`) && (
+        Path(`/`) ||
+        Path(`/en`) || Path(`/en/`) ||
+        Path(`/about`) || Path(`/about/`) ||
+        Path(`/company`) || Path(`/company/`) ||
+        Path(`/contact`) || Path(`/contact/`) ||
+        Path(`/prices`) || Path(`/prices/`) ||
+        Path(`/privacy`) || Path(`/privacy/`) ||
+        Path(`/terms`) || Path(`/terms/`) ||
+        Path(`/services`) || Path(`/services/`) ||
+        Path(`/support`) || Path(`/support/`) ||
+        Path(`/support/discussions`) || Path(`/support/discussions/`) ||
+        Path(`/xworkmate-suite`) || Path(`/xworkmate-suite/`) ||
+        Path(`/referral`) || Path(`/referral/`) ||
+        Path(`/products`) || Path(`/products/`) ||
+        Path(`/products/xconnect`) || Path(`/products/xconnect/`) ||
+        Path(`/products/xconnect/referral`) || Path(`/products/xconnect/referral/`) ||
+        Path(`/products/xconnect-zero`) || Path(`/products/xconnect-zero/`) ||
+        Path(`/products/xworkmate`) || Path(`/products/xworkmate/`) ||
+        Path(`/products/open-platform`) || Path(`/products/open-platform/`) ||
+        Path(`/products/ai-workspace`) || Path(`/products/ai-workspace/`) ||
+        Path(`/products/cloud-hub`) || Path(`/products/cloud-hub/`) ||
+        Path(`/xconnect`) || Path(`/xconnect/`) ||
+        Path(`/xscopehub`) || Path(`/xscopehub/`) ||
+        Path(`/xcloudflow`) || Path(`/xcloudflow/`) ||
+        Path(`/global-mesh`) || Path(`/global-mesh/`) ||
+        Path(`/favicon.ico`)
+        ) && !HeaderRegexp(`Accept`, `(?i)text/markdown`)
+      kind: Rule
+      priority: 260
+      middlewares:
+        - name: console-agent-discovery-headers
+          namespace: ingress-prod
+      services:
+        - name: fluxgate-console-failover
+          kind: TraefikService
+    - match: Host(`xworkmate.com`) && PathPrefix(`/_next/static/`)
+      kind: Rule
+      priority: 260
+      services:
+        - name: fluxgate-console-failover
+          kind: TraefikService
+  tls:
+    secretName: xworkmate-tls
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: prod-xworkmate-svc-support-hybrid
+  namespace: ingress-prod
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: >-
+        Host(`xworkmate.svc.plus`) && (
+        Path(`/support`) || Path(`/support/`) ||
+        Path(`/support/discussions`) || Path(`/support/discussions/`)
+        ) && !HeaderRegexp(`Accept`, `(?i)text/markdown`) &&
+        HeaderRegexp(`User-Agent`, `(?i)(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|anthropic-ai|PerplexityBot|Bytespider|CCBot|Amazonbot|meta-externalagent|Googlebot|bingbot|YandexBot|Baiduspider|Sogou|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|Applebot|DataForSeoBot)`)
+      kind: Rule
+      priority: 280
+      middlewares:
+        - name: crawler-in-flight
+          namespace: ingress-prod
+        - name: crawler-rate-limit
+          namespace: ingress-prod
+        - name: console-agent-discovery-headers
+          namespace: ingress-prod
+      services:
+        - name: fluxgate-console-failover
+          kind: TraefikService
+    - match: >-
+        Host(`xworkmate.svc.plus`) && (
+        Path(`/support`) || Path(`/support/`) ||
+        Path(`/support/discussions`) || Path(`/support/discussions/`)
+        ) && !HeaderRegexp(`Accept`, `(?i)text/markdown`)
+      kind: Rule
+      priority: 260
+      middlewares:
+        - name: console-agent-discovery-headers
+          namespace: ingress-prod
+      services:
+        - name: fluxgate-console-failover
+          kind: TraefikService
+  tls:
+    secretName: console-tls
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
   name: prod-console-static-hybrid
   namespace: ingress-prod
 spec:
