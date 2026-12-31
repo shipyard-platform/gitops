@@ -1,6 +1,6 @@
-# Canonical single-node selfhost service intent for xworkmate-remote-desktop.svc.plus.
+# Canonical single-node selfhost service intent for xworkmate-cloud.svc.plus (alias: xworkmate-remote-desktop.svc.plus).
 # Zero plaintext secrets, zero runtime IP addresses, zero instance IDs.
-# Matches live deployment verified on 2026-12-27 (Fluxgate v0.2.2, Bridge v1.1.0,
+# Matches live deployment verified on 2026-12-31 (Fluxgate 0.2.3, Bridge v1.1.0,
 # xworkmate-remote-desktop d415c1e, XWorkmate Web DSH 0.4.0-rc.1 / distro v1.2.7).
 apiVersion: gitops.svc.plus/v1alpha1
 kind: XWorkmateRemoteDesktopStack
@@ -13,11 +13,15 @@ metadata:
   topology: single-node
 spec:
   enabled: true
-  domain: xworkmate-remote-desktop.svc.plus
+  domain: xworkmate-cloud.svc.plus
+  domain_aliases:
+    - xworkmate-remote-desktop.svc.plus
   dns:
     provider: cloudflare
     zone: svc.plus
-    record_name: xworkmate-remote-desktop.svc.plus
+    record_name: xworkmate-cloud.svc.plus
+    alias_records:
+      - xworkmate-remote-desktop.svc.plus
     record_type: A
     proxied: false
     ttl: 300
@@ -52,14 +56,14 @@ spec:
     - containerd
   edge_proxy:
     component: fluxgate
-    version: main@c9934a0693417b24912a1238fa43c7665af98e72
+    version: 0.2.3
     previous_release_backup: /usr/local/bin/fluxgate.v0.2.2.bak
     repository: shipyard-platform/fluxgate
     binary_path: /usr/local/bin/fluxgate
-    binary_sha256: 2e73fa69eb14ec72f98311122aeb15176e6bbba995e2df19b74380cc11464352
+    binary_sha256: 94ed71ed5ef4111a6fd1044e4ce5c0d937505b19ceab495861cd24b824b07869
     notes: >-
-      CI artifact fluxgate-linux-amd64 required for resolve_with_headers
-      (header X-XWorkmate-Cohort canary matcher) until v0.2.3 is tagged.
+      Fluxgate 0.2.3 binary verified live on host (serves both canonical
+      xworkmate-cloud.svc.plus and alias xworkmate-remote-desktop.svc.plus).
     systemd_unit: fluxgate.service
     config_path: /etc/fluxgate/Fluxgatefile
     http_port: 80
@@ -189,6 +193,7 @@ spec:
       env_file_mode: "0600"
       memory_max: 512M
       allowed_origins:
+        - https://xworkmate-cloud.svc.plus
         - https://xworkmate-remote-desktop.svc.plus
         - https://xworkmate.svc.plus
         - https://console.svc.plus
@@ -255,8 +260,12 @@ spec:
       pnpm_version: 12.4.2
       listen_host: 127.0.0.1
       listen_port: 3000
-      public_url: https://xworkmate-remote-desktop.svc.plus
-      trusted_host: xworkmate-remote-desktop.svc.plus
+      public_url: https://xworkmate-cloud.svc.plus
+      trusted_host: xworkmate-cloud.svc.plus
+      trusted_hosts:
+        - xworkmate-cloud.svc.plus
+        - xworkmate-remote-desktop.svc.plus
+      entrypoint: /opt/xworkmate/web/dsh-distro/dist/host.mjs
       max_http_header_size: 131072
       memory_max: 1800M
       health_path: /api/mobile/v1/health
@@ -264,6 +273,27 @@ spec:
       reverse_sso: true
       workspaces_root: /mnt/xworkmate
       llm_gateway_url: http://127.0.0.1:4000
+      drop_ins:
+        10-reverse-sso.conf:
+          env:
+            DSH_ACCOUNTS_SSO_ENABLED: "true"
+            DSH_ACCOUNTS_SSO_BASE_URL: https://accounts.svc.plus
+            DSH_ACCOUNTS_SSO_LOGIN_URL: https://xworkmate.svc.plus/login
+            DSH_ACCOUNTS_SSO_PUBLIC_URL: https://xworkmate-cloud.svc.plus
+        20-multi-tenant.conf:
+          after:
+            - xworkmate-juicefs.service
+            - litellm-rs.service
+          wants:
+            - xworkmate-juicefs.service
+            - litellm-rs.service
+          env:
+            XWORKMATE_RUNTIME_EDITION: cloud-web
+            XWORKMATE_WORKSPACES_ROOT: /mnt/xworkmate
+          env_file: /etc/xworkmate/web-demo-llm.env
+        admin-rbac.conf:
+          env:
+            XWORKMATE_CLOUD_ADMIN_EMAILS: admin@svc.plus
     web_canary:
       systemd_unit: xworkmate-web-canary.service
       user: xworkmate-web
