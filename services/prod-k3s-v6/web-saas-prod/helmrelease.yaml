@@ -33,7 +33,7 @@ spec:
                 template:
                   metadata:
                     annotations:
-                      delivery.svc.plus/rollout-revision: "20261228-ofrep-neutral-telemetry-v2"
+                      delivery.svc.plus/rollout-revision: "20261231-accounts-db-identity-canary"
                   spec:
                     volumes:
                       - name: accounts-controller-config
@@ -407,11 +407,12 @@ spec:
       workload:
         replicas: 0
         env:
-          IMAGE: ghcr.io/shipyard-kit/accounts:sha-6b4f701bcbfee27c5bc3e4a154e407d18fa2b82a@sha256:8dfec8ec0f8a234cf01338d7db54aa6eda9dbb0e4453f61c31bdcefbf275822b
+          IMAGE: ghcr.io/shipyard-kit/accounts:sha-3675894b2d91bf06bd89ea6c4a6fdc5f095c6127@sha256:a9270b889868445adcc93e3c8bbd789dea08c9e02293e7b6e2ad2c8e96fc2673
           DB_HOST: postgresql-postgresql.postgresql-prod.svc.cluster.local
           DB_PORT: '5432'
-          POSTGRES_USER: postgres
+          POSTGRES_USER: accounts_runtime
           DB_NAME: account
+          ACCOUNTS_SCHEMA_MANAGED: "true"
           DB_MAX_OPEN_CONNS: "8"
           DB_MAX_IDLE_CONNS: "2"
           XWORKMATE_SHARED_TENANT_DOMAIN: svc.plus
@@ -433,10 +434,10 @@ spec:
           APPLE_IAP_ENVIRONMENT: "Production,Sandbox"
         secretRefs:
         - web-saas-secrets
-        - accounts-db-runtime
+        - accounts-service-db-runtime
         - accounts-bootstrap
         - accounts-stripe
-        image: ghcr.io/shipyard-kit/accounts:sha-6b4f701bcbfee27c5bc3e4a154e407d18fa2b82a@sha256:8dfec8ec0f8a234cf01338d7db54aa6eda9dbb0e4453f61c31bdcefbf275822b
+        image: ghcr.io/shipyard-kit/accounts:sha-3675894b2d91bf06bd89ea6c4a6fdc5f095c6127@sha256:a9270b889868445adcc93e3c8bbd789dea08c9e02293e7b6e2ad2c8e96fc2673
         probes:
           startupProbe:
             httpGet:
