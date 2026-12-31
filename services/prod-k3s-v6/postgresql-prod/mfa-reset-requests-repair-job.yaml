@@ -1,0 +1,164 @@
+---
+# Stage 4 (merge ONLY AFTER Stage 3 Accounts Canary cutover & Billing comparison PASS):
+# One-shot, fail-closed GitOps DDL repair Job creating absent public.mfa_reset_requests,
+# its 2 indexes, RLS, and accounts_runtime policy using the verified SQL packaged inside
+# the pinned immutable Accounts image and executed via the dedicated postgresql-admin role.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: accounts-mfa-reset-requests-repair-20261231
+  namespace: postgresql-prod
+  labels:
+    app.kubernetes.io/name: accounts-mfa-reset-requests-repair
+    app.kubernetes.io/component: database-repair
+    app.kubernetes.io/part-of: distributed-web-saas-fullstack
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: accounts-mfa-reset-requests-repair
+        app.kubernetes.io/component: database-repair
+        app.kubernetes.io/part-of: distributed-web-saas-fullstack
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: postgresql-ghcr-pull
+      initContainers:
+        - name: stage-repair-sql
+          # REPLACE_BEFORE_MERGE: pin to @accounts-dev merged image digest (carrying /app/sql/repairs/mfa-reset-requests.sql)
+          image: ghcr.io/shipyard-kit/accounts:sha-6b4f701bcbfee27c5bc3e4a154e407d18fa2b82a@sha256:8dfec8ec0f8a234cf01338d7db54aa6eda9dbb0e4453f61c31bdcefbf275822b
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -eu
+            - -c
+          args:
+            - |
+              SRC="/app/sql/repairs/mfa-reset-requests.sql"
+              DST="/repair-sql/mfa-reset-requests.sql"
+              EXPECTED_SHA256="64e6e5b2adcdedd0116848fa8ed5055f88cb989e35726a513ae9662a61412bf3"
+              test -r "${SRC}"
+              ACTUAL_SHA256="$(sha256sum "${SRC}" | awk '{print $1}')"
+              if [ "${ACTUAL_SHA256}" != "${EXPECTED_SHA256}" ]; then
+                echo "ERROR: repair SQL sha256 mismatch: expected=${EXPECTED_SHA256} actual=${ACTUAL_SHA256}" >&2
+                exit 1
+              fi
+              cp "${SRC}" "${DST}"
+              chmod 0444 "${DST}"
+              echo "Staged verified repair SQL sha256=${ACTUAL_SHA256}"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: repair-sql
+              mountPath: /repair-sql
+      containers:
+        - name: apply-mfa-repair
+          image: ghcr.io/shipyard-kit/postgresql:sha-9c77d517c930970f662f39b2cf58f260105e2dc4-pg18@sha256:9d0d0501c63b221f6da5cbb1f67c3a4b69e4cf027a54888796229e30ba67345e
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: HOME
+              value: /tmp
+            - name: PGHOST
+              value: postgresql-postgresql
+            - name: PGPORT
+              value: "5432"
+            - name: PGDATABASE
+              value: account
+            - name: PGUSER
+              value: postgres
+            - name: PGSSLMODE
+              value: require
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgresql-admin
+                  key: password
+            - name: REPAIR_SYSTEM_IDENTIFIER
+              value: "7722824870417096744"
+            - name: REPAIR_DATABASE_OID
+              value: "18175"
+            - name: REPAIR_EXPECTED_VERSION
+              value: "2026122501"
+            - name: REPAIR_RUNTIME_ROLE
+              value: accounts_runtime
+            - name: REPAIR_AUDITOR_ROLE
+              value: auditor
+          command:
+            - /bin/sh
+            - -eu
+            - -c
+          args:
+            - |
+              echo "Applying guarded MFA repair SQL against ${PGHOST}:${PGPORT}/${PGDATABASE} as ${PGUSER}..."
+              psql -X -v ON_ERROR_STOP=1 \
+                -c "SET accounts_repair.system_identifier = '${REPAIR_SYSTEM_IDENTIFIER}';" \
+                -c "SET accounts_repair.database_oid = '${REPAIR_DATABASE_OID}';" \
+                -c "SET accounts_repair.expected_version = '${REPAIR_EXPECTED_VERSION}';" \
+                -c "SET accounts_repair.runtime_role = '${REPAIR_RUNTIME_ROLE}';" \
+                -c "SET accounts_repair.auditor_role = '${REPAIR_AUDITOR_ROLE}';" \
+                -f /repair-sql/mfa-reset-requests.sql
+              echo "Repair committed; capturing redacted structural post-check..."
+              psql -X -v ON_ERROR_STOP=1 -P pager=off -c "
+                SELECT
+                  (SELECT system_identifier::text FROM pg_control_system()) AS system_identifier,
+                  (SELECT oid::text FROM pg_database WHERE datname = current_database()) AS database_oid,
+                  to_regclass('public.mfa_reset_requests')::text AS table_name,
+                  to_regclass('public.mfa_reset_active_user')::text AS active_user_index,
+                  to_regclass('public.mfa_reset_review_queue')::text AS review_queue_index,
+                  (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.mfa_reset_requests'::regclass) AS rls_enabled,
+                  has_table_privilege('${REPAIR_RUNTIME_ROLE}', 'public.mfa_reset_requests', 'SELECT') AS runtime_select,
+                  has_table_privilege('${REPAIR_RUNTIME_ROLE}', 'public.mfa_reset_requests', 'INSERT') AS runtime_insert,
+                  has_table_privilege('${REPAIR_RUNTIME_ROLE}', 'public.mfa_reset_requests', 'UPDATE') AS runtime_update,
+                  has_table_privilege('${REPAIR_RUNTIME_ROLE}', 'public.mfa_reset_requests', 'DELETE') AS runtime_delete,
+                  has_table_privilege('${REPAIR_AUDITOR_ROLE}', 'public.mfa_reset_requests', 'SELECT') AS auditor_select,
+                  (SELECT version FROM public.schema_migrations LIMIT 1) AS schema_version,
+                  (SELECT dirty FROM public.schema_migrations LIMIT 1) AS schema_dirty;
+              "
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          volumeMounts:
+            - name: repair-sql
+              mountPath: /repair-sql
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: repair-sql
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
