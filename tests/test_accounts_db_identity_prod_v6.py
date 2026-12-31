@@ -173,6 +173,60 @@ class AccountsDbIdentityProdV6Test(unittest.TestCase):
             self.assertIn('accounts-db-runtime', secret_refs)
             self.assertNotIn('accounts-service-db-runtime', secret_refs)
 
+    def test_stage4_mfa_repair_job_bindings_and_safety_guards(self):
+        kust = load_yaml('services/prod-k3s-v6/postgresql-prod/kustomization.yaml')
+        self.assertIn('mfa-reset-requests-repair-job.yaml', kust['resources'])
+
+        job = load_yaml('services/prod-k3s-v6/postgresql-prod/mfa-reset-requests-repair-job.yaml')
+        self.assertEqual(job['apiVersion'], 'batch/v1')
+        self.assertEqual(job['kind'], 'Job')
+        self.assertEqual(job['metadata']['namespace'], 'postgresql-prod')
+        self.assertEqual(job['spec']['backoffLimit'], 0)
+
+        pod_spec = job['spec']['template']['spec']
+        self.assertEqual(pod_spec['restartPolicy'], 'Never')
+        self.assertFalse(pod_spec['automountServiceAccountToken'])
+
+        init_c = pod_spec['initContainers'][0]
+        self.assertEqual(init_c['name'], 'stage-repair-sql')
+        self.assertIn('ghcr.io/shipyard-kit/accounts:', init_c['image'])
+        self.assertIn('@sha256:', init_c['image'])
+        self.assertTrue(init_c['securityContext']['runAsNonRoot'])
+        self.assertTrue(init_c['securityContext']['readOnlyRootFilesystem'])
+        self.assertFalse(init_c['securityContext']['allowPrivilegeEscalation'])
+        self.assertIn('ALL', init_c['securityContext']['capabilities']['drop'])
+        init_script = init_c['args'][0]
+        self.assertIn('/app/sql/repairs/mfa-reset-requests.sql', init_script)
+        self.assertIn('64e6e5b2adcdedd0116848fa8ed5055f88cb989e35726a513ae9662a61412bf3', init_script)
+
+        main_c = pod_spec['containers'][0]
+        self.assertEqual(main_c['name'], 'apply-mfa-repair')
+        self.assertIn('ghcr.io/shipyard-kit/postgresql:', main_c['image'])
+        self.assertIn('@sha256:', main_c['image'])
+        self.assertTrue(main_c['securityContext']['runAsNonRoot'])
+        self.assertTrue(main_c['securityContext']['readOnlyRootFilesystem'])
+        self.assertFalse(main_c['securityContext']['allowPrivilegeEscalation'])
+        self.assertIn('ALL', main_c['securityContext']['capabilities']['drop'])
+
+        env_by_name = {entry['name']: entry for entry in main_c['env']}
+        self.assertEqual(env_by_name['PGHOST']['value'], 'postgresql-postgresql')
+        self.assertEqual(env_by_name['PGDATABASE']['value'], 'account')
+        self.assertEqual(env_by_name['PGUSER']['value'], 'postgres')
+        self.assertEqual(env_by_name['PGSSLMODE']['value'], 'require')
+        self.assertEqual(
+            env_by_name['PGPASSWORD']['valueFrom']['secretKeyRef'],
+            {'name': 'postgresql-admin', 'key': 'password'},
+        )
+        self.assertEqual(env_by_name['REPAIR_SYSTEM_IDENTIFIER']['value'], '7722824870417096744')
+        self.assertEqual(env_by_name['REPAIR_DATABASE_OID']['value'], '18175')
+        self.assertEqual(env_by_name['REPAIR_EXPECTED_VERSION']['value'], '2026122501')
+        self.assertEqual(env_by_name['REPAIR_RUNTIME_ROLE']['value'], 'accounts_runtime')
+        self.assertEqual(env_by_name['REPAIR_AUDITOR_ROLE']['value'], 'auditor')
+
+        # Ensure repair job aligns Accounts image with helmrelease accounts workload.
+        hr = load_yaml('services/prod-k3s-v6/web-saas-prod/helmrelease.yaml')
+        self.assertEqual(init_c['image'], hr['spec']['values']['accounts']['workload']['image'])
+
 
 if __name__ == '__main__':
     unittest.main()
