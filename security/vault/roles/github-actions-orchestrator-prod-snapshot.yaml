@@ -1,0 +1,22 @@
+---
+apiVersion: security.gitops/v1alpha1
+kind: VaultJWTAuthRole
+metadata:
+  name: github-actions-orchestrator-prod-snapshot
+  description: Issue a short-lived credential to the manual PROD snapshot workflow on main.
+spec:
+  role_type: jwt
+  user_claim: repository
+  bound_audiences:
+  - vault
+  bound_claims_type: string
+  bound_claims:
+    repository: shipyard-platform/orchestrator
+    repository_id: '1284966060'
+    event_name: workflow_dispatch
+    job_workflow_ref: shipyard-platform/orchestrator/.github/workflows/daily-main-snapshot.yaml@refs/heads/main
+  token_policies:
+  - github-actions-orchestrator-prod-snapshot
+  token_no_default_policy: true
+  token_ttl: 300
+  token_explicit_max_ttl: 300
