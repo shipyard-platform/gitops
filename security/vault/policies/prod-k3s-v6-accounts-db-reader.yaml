@@ -1,0 +1,14 @@
+---
+apiVersion: security.gitops/v1alpha1
+kind: VaultACLPolicy
+metadata:
+  name: prod-k3s-v6-accounts-db-reader
+  description: PROD Accounts service dedicated database runtime credential reader.
+spec:
+  paths:
+  - path: kv/data/prod/services/web-saas-prod/prod-k3s-v6/accounts-db
+    capabilities:
+    - read
+  - path: auth/token/lookup-self
+    capabilities:
+    - read
