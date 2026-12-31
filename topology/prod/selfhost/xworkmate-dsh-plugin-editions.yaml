@@ -33,9 +33,9 @@ spec:
       excludedBundles: []
       disabledEntries: []
     cloud-web:
-      description: 'Multi-tenant cloud web runtime (xworkmate-remote-desktop.svc.plus):
-        excludes local-only host importers, desktop bridges, CUA drivers, and strictly
-        enforces No Claude.'
+      description: 'Multi-tenant cloud web runtime (xworkmate-cloud.svc.plus, alias:
+        xworkmate-remote-desktop.svc.plus): excludes local-only host importers,
+        desktop bridges, CUA drivers, and strictly enforces No Claude.'
       bundleCount: 22
       allowHostDotfileImporters: false
       allowClaudeSubagent: false
@@ -441,7 +441,9 @@ spec:
     state: partially_mounted
     notes: All 5 shipyard-products/* unified multi-tenant plugins are mounted in both
       desktop (28 bundles) and cloud-web (22 bundles) with editionModes, visibility,
-      and tenantReadOnly metadata; the 5 SRE/analytics connectors remain declared_metadata_pending_mount.
+      and tenantReadOnly metadata; target DSH 0.4.0-rc.1 cloud-web rollout plugins
+      (dsh-workbench-analytics 0.2.1, dsh-connector-owl 0.1.1, dsh-connector-otel-prom
+      0.1.1, dsh-subagent-acp 0.1.1) are declared below.
     plugins:
     - name: dsh-litellm-panel
       version: 0.2.6
@@ -504,13 +506,51 @@ spec:
       edition_modes:
         desktop: tenant-memory-namespace
         cloud-web: tenant-memory-namespace
+    - name: '@ai-workspace-lab/dsh-workbench-analytics'
+      version: 0.2.1
+      dshVersion: 0.4.0-rc.1
+      repository: https://github.com/shipyard-products/dsh-workbench-analytics
+      state: rollout_target
+      edition_modes:
+        desktop: enabled
+        cloud-web: enabled
+    - name: '@ai-workspace-lab/dsh-connector-owl'
+      version: 0.1.1
+      dshVersion: 0.4.0-rc.1
+      repository: https://github.com/shipyard-products/dsh-connector-owl
+      state: rollout_target
+      edition_modes:
+        desktop: enabled
+        cloud-web: enabled
+    - name: '@ai-workspace-lab/dsh-connector-otel-prom'
+      version: 0.1.1
+      dshVersion: 0.4.0-rc.1
+      repository: https://github.com/shipyard-products/dsh-connector-otel-prom
+      state: rollout_target
+      edition_modes:
+        desktop: enabled
+        cloud-web: enabled
+    - name: '@ai-workspace-lab/dsh-subagent-acp'
+      version: 0.1.1
+      dshVersion: 0.4.0-rc.1
+      repository: https://github.com/shipyard-products/dsh-subagent-acp
+      state: rollout_target
+      edition_modes:
+        desktop: enabled
+        cloud-web: enabled
     connectors:
     - name: owl
-      state: declared_metadata_pending_mount
+      version: 0.1.1
+      state: rollout_target
     - name: otel-prom
-      state: declared_metadata_pending_mount
+      version: 0.1.1
+      state: rollout_target
     - name: workbench-analytics
-      state: declared_metadata_pending_mount
+      version: 0.2.1
+      state: rollout_target
+    - name: subagent-acp
+      version: 0.1.1
+      state: rollout_target
     - name: sre-agent-loop
       state: declared_metadata_pending_mount
     - name: release-agent-loop

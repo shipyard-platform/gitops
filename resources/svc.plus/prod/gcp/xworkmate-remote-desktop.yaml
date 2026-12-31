@@ -1,4 +1,4 @@
-# Canonical non-sensitive resource declaration for xworkmate-remote-desktop.svc.plus.
+# Canonical non-sensitive resource declaration for xworkmate-cloud.svc.plus (alias: xworkmate-remote-desktop.svc.plus).
 # Runtime IP addresses, instance IDs, and secret values MUST NOT be stored here;
 # runtime facts belong in IaC/CMDB outputs and secrets belong in Vault.
 apiVersion: gitops.svc.plus/v1alpha1
@@ -20,7 +20,9 @@ spec:
   destroy_policy: never
   dns:
     zone: svc.plus
-    record_name: xworkmate-remote-desktop.svc.plus
+    record_name: xworkmate-cloud.svc.plus
+    alias_records:
+      - xworkmate-remote-desktop.svc.plus
     record_type: A
     proxied: false
     ttl: 300
