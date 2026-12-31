@@ -110,7 +110,7 @@ spec:
         Path(`/xscopehub`) || Path(`/xscopehub/`) ||
         Path(`/xcloudflow`) || Path(`/xcloudflow/`) ||
         Path(`/global-mesh`) || Path(`/global-mesh/`) ||
-        Path(`/favicon.ico`)
+        Path(`/favicon.ico`) || PathPrefix(`/marketing/`)
         ) && !HeaderRegexp(`Accept`, `(?i)text/markdown`) &&
         HeaderRegexp(`User-Agent`, `(?i)(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|anthropic-ai|PerplexityBot|Bytespider|CCBot|Amazonbot|meta-externalagent|Googlebot|bingbot|YandexBot|Baiduspider|Sogou|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|Applebot|DataForSeoBot)`)
       kind: Rule
@@ -152,7 +152,7 @@ spec:
         Path(`/xscopehub`) || Path(`/xscopehub/`) ||
         Path(`/xcloudflow`) || Path(`/xcloudflow/`) ||
         Path(`/global-mesh`) || Path(`/global-mesh/`) ||
-        Path(`/favicon.ico`)
+        Path(`/favicon.ico`) || PathPrefix(`/marketing/`)
         ) && !HeaderRegexp(`Accept`, `(?i)text/markdown`)
       kind: Rule
       priority: 260
