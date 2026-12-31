@@ -1,0 +1,11 @@
+---
+apiVersion: security.gitops/v1alpha1
+kind: VaultACLPolicy
+metadata:
+  name: github-actions-orchestrator-prod-snapshot
+  description: Read the GitHub App key for direct PROD snapshot releases.
+spec:
+  paths:
+  - path: kv/data/CICD/github-app/daily-snapshot
+    capabilities:
+    - read
