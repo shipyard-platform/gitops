@@ -47,6 +47,11 @@ spec:
                     containers:
                       - name: accounts
                         env:
+                          - name: XCONNECT_REFERRAL_ALLOWED_EMAILS
+                            valueFrom:
+                              secretKeyRef:
+                                name: accounts-bootstrap
+                                key: XCONNECT_REFERRAL_ALLOWED_EMAILS
                           - name: GOOGLE_CLIENT_ID
                             valueFrom:
                               secretKeyRef:
@@ -249,7 +254,7 @@ spec:
                           - name: OBSERVABILITY_AUTH_USERNAME
                             value: observability
                           - name: FRONTEND_IMAGE
-                            value: ghcr.io/shipyard-kit/console:sha-f598c6dbe2f739a09929291b159387f2d8767039@sha256:e1cba38f04a352c5993d83ce00e34545dd95e67150e4278d3d04e5eecd6716aa
+                            value: ghcr.io/shipyard-kit/console:sha-101486f40859a0a000e8d518747891971810ccac@sha256:57cea75d3f491e4b480e5fae96077f2fc197ac8f5070e64e4cefa9a4aa0b3bda
                           - name: BRIDGE_SERVER_URL
                             value: https://xworkmate-cloud.svc.plus
                           - name: LITELLM_RS_BASE_URL
@@ -374,7 +379,7 @@ spec:
       deploymentProfile: single-container
       singleContainer:
         replicas: 0
-        image: ghcr.io/shipyard-kit/console:sha-f598c6dbe2f739a09929291b159387f2d8767039@sha256:e1cba38f04a352c5993d83ce00e34545dd95e67150e4278d3d04e5eecd6716aa
+        image: ghcr.io/shipyard-kit/console:sha-101486f40859a0a000e8d518747891971810ccac@sha256:57cea75d3f491e4b480e5fae96077f2fc197ac8f5070e64e4cefa9a4aa0b3bda
         resources:
           requests: {cpu: 100m, memory: 256Mi}
           limits: {cpu: 500m, memory: 512Mi}
@@ -402,7 +407,7 @@ spec:
       workload:
         replicas: 0
         env:
-          IMAGE: ghcr.io/shipyard-kit/accounts:sha-f730a5ec81885e0e445c731fd9d002665e68f068@sha256:381ba777faf48e5da290d39109d5b5c66b784cfcf5fd378acba9b29d03b8189f
+          IMAGE: ghcr.io/shipyard-kit/accounts:sha-6b4f701bcbfee27c5bc3e4a154e407d18fa2b82a@sha256:8dfec8ec0f8a234cf01338d7db54aa6eda9dbb0e4453f61c31bdcefbf275822b
           DB_HOST: postgresql-postgresql.postgresql-prod.svc.cluster.local
           DB_PORT: '5432'
           POSTGRES_USER: postgres
@@ -418,6 +423,7 @@ spec:
           ACCOUNTS_ENABLE_MARKETING_EMAIL_WORKER: "true"
           XCONNECT_REVIEW_ACCOUNT_UUID_SHA256: "31b043ba3e6e31d8bda159a246ce9d92f4c9697955ba994700281bdb35c22271"
           ACCOUNTS_AGENT_USERS_CACHE_TTL: "15s"
+          XCONNECT_REFERRAL_ACCESS: internal
           ACCOUNTS_MARKETING_EMAIL_POLL_INTERVAL: "60s"
           GOMEMLIMIT: "400MiB"
           DD_SERVICE: web-saas-accounts
@@ -430,7 +436,7 @@ spec:
         - accounts-db-runtime
         - accounts-bootstrap
         - accounts-stripe
-        image: ghcr.io/shipyard-kit/accounts:sha-f730a5ec81885e0e445c731fd9d002665e68f068@sha256:381ba777faf48e5da290d39109d5b5c66b784cfcf5fd378acba9b29d03b8189f
+        image: ghcr.io/shipyard-kit/accounts:sha-6b4f701bcbfee27c5bc3e4a154e407d18fa2b82a@sha256:8dfec8ec0f8a234cf01338d7db54aa6eda9dbb0e4453f61c31bdcefbf275822b
         probes:
           startupProbe:
             httpGet:
