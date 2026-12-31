@@ -254,7 +254,7 @@ spec:
                           - name: OBSERVABILITY_AUTH_USERNAME
                             value: observability
                           - name: FRONTEND_IMAGE
-                            value: ghcr.io/shipyard-kit/console:sha-47f576326e9181f3ed017a5f52800c60dcc44123@sha256:89438fa88df63fd20ac8902a2467cc9c534482887bcaad0416d7d32cf3e37229
+                            value: ghcr.io/shipyard-kit/console:sha-ad3182e2914165c4852f29df8a35856af5d10edd@sha256:dc53546b556ce809f7d3439887b7385ef308e73f7f72e74877fad7c9fd7d4eb6
                           - name: BRIDGE_SERVER_URL
                             value: https://xworkmate-cloud.svc.plus
                           - name: LITELLM_RS_BASE_URL
@@ -379,7 +379,7 @@ spec:
       deploymentProfile: single-container
       singleContainer:
         replicas: 0
-        image: ghcr.io/shipyard-kit/console:sha-47f576326e9181f3ed017a5f52800c60dcc44123@sha256:89438fa88df63fd20ac8902a2467cc9c534482887bcaad0416d7d32cf3e37229
+        image: ghcr.io/shipyard-kit/console:sha-ad3182e2914165c4852f29df8a35856af5d10edd@sha256:dc53546b556ce809f7d3439887b7385ef308e73f7f72e74877fad7c9fd7d4eb6
         resources:
           requests: {cpu: 100m, memory: 256Mi}
           limits: {cpu: 500m, memory: 512Mi}
