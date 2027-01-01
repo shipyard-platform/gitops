@@ -1,0 +1,169 @@
+---
+# One-shot, fail-closed GitOps DDL Job creating absent public.ads_provider_settings
+# and least-privilege grants for accounts_runtime (RW) and auditor (RO), using the
+# verified SQL packaged inside the pinned immutable Accounts image and executed via
+# the dedicated postgresql-admin role. Does not mutate schema_migrations.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: accounts-ads-provider-settings-ddl-20270101
+  namespace: postgresql-prod
+  labels:
+    app.kubernetes.io/name: accounts-ads-provider-settings-ddl
+    app.kubernetes.io/component: database-repair
+    app.kubernetes.io/part-of: distributed-web-saas-fullstack
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: accounts-ads-provider-settings-ddl
+        app.kubernetes.io/component: database-repair
+        app.kubernetes.io/part-of: distributed-web-saas-fullstack
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: postgresql-ghcr-pull
+      initContainers:
+        - name: stage-migration-sql
+          image: ghcr.io/shipyard-kit/accounts:sha-27a83943672b3f5bca953de309d75f3d14668b9e@sha256:3972945b8700d51ebd38cbae1ba9463e17c34a1266e0e6ac39594a1160ae725f
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -eu
+            - -c
+          args:
+            - |
+              SRC="/app/sql/migrations/2027010101_ads_provider_settings.up.sql"
+              DST="/repair-sql/2027010101_ads_provider_settings.up.sql"
+              EXPECTED_SHA256="2ecf94b2cfce7316dd221d13d4d850de764fdda09a2d38247f71c5aa6d3dde23"
+              test -r "${SRC}"
+              ACTUAL_SHA256="$(sha256sum "${SRC}" | awk '{print $1}')"
+              if [ "${ACTUAL_SHA256}" != "${EXPECTED_SHA256}" ]; then
+                echo "ERROR: migration SQL sha256 mismatch: expected=${EXPECTED_SHA256} actual=${ACTUAL_SHA256}" >&2
+                exit 1
+              fi
+              cp "${SRC}" "${DST}"
+              chmod 0444 "${DST}"
+              echo "Staged verified migration SQL sha256=${ACTUAL_SHA256}"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: repair-sql
+              mountPath: /repair-sql
+      containers:
+        - name: apply-ads-provider-settings-ddl
+          image: ghcr.io/shipyard-kit/postgresql:sha-9c77d517c930970f662f39b2cf58f260105e2dc4-pg18@sha256:9d0d0501c63b221f6da5cbb1f67c3a4b69e4cf027a54888796229e30ba67345e
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: HOME
+              value: /tmp
+            - name: PGHOST
+              value: postgresql-postgresql
+            - name: PGPORT
+              value: "5432"
+            - name: PGDATABASE
+              value: account
+            - name: PGUSER
+              value: postgres
+            - name: PGSSLMODE
+              value: require
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgresql-admin
+                  key: password
+            - name: REPAIR_SYSTEM_IDENTIFIER
+              value: "7722824870417096744"
+            - name: REPAIR_DATABASE_OID
+              value: "18175"
+            - name: REPAIR_RUNTIME_ROLE
+              value: accounts_runtime
+            - name: REPAIR_AUDITOR_ROLE
+              value: auditor
+          command:
+            - /bin/sh
+            - -eu
+            - -c
+          args:
+            - |
+              echo "Verifying target database identity on ${PGHOST}:${PGPORT}/${PGDATABASE} as ${PGUSER}..."
+              psql -X -v ON_ERROR_STOP=1 -c "
+                DO \$\$
+                DECLARE
+                  actual_sysid text;
+                  actual_dboid text;
+                BEGIN
+                  SELECT system_identifier::text INTO actual_sysid FROM pg_control_system();
+                  SELECT oid::text INTO actual_dboid FROM pg_database WHERE datname = current_database();
+                  IF actual_sysid <> '${REPAIR_SYSTEM_IDENTIFIER}' OR actual_dboid <> '${REPAIR_DATABASE_OID}' THEN
+                    RAISE EXCEPTION 'Target DB identity mismatch: sysid=% dboid=%', actual_sysid, actual_dboid;
+                  END IF;
+                END
+                \$\$;
+              "
+              echo "Applying verified ads_provider_settings DDL..."
+              psql -X -v ON_ERROR_STOP=1 -f /repair-sql/2027010101_ads_provider_settings.up.sql
+              echo "Applying least-privilege grants..."
+              psql -X -v ON_ERROR_STOP=1 -c "
+                REVOKE ALL ON TABLE public.ads_provider_settings FROM PUBLIC;
+                GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.ads_provider_settings TO ${REPAIR_RUNTIME_ROLE};
+                GRANT SELECT ON TABLE public.ads_provider_settings TO ${REPAIR_AUDITOR_ROLE};
+              "
+              echo "Post-check (redacted structural status):"
+              psql -X -v ON_ERROR_STOP=1 -P pager=off -c "
+                SELECT
+                  to_regclass('public.ads_provider_settings')::text AS table_name,
+                  has_table_privilege('${REPAIR_RUNTIME_ROLE}', 'public.ads_provider_settings', 'SELECT') AS runtime_select,
+                  has_table_privilege('${REPAIR_RUNTIME_ROLE}', 'public.ads_provider_settings', 'INSERT') AS runtime_insert,
+                  has_table_privilege('${REPAIR_RUNTIME_ROLE}', 'public.ads_provider_settings', 'UPDATE') AS runtime_update,
+                  has_table_privilege('${REPAIR_RUNTIME_ROLE}', 'public.ads_provider_settings', 'DELETE') AS runtime_delete,
+                  has_table_privilege('${REPAIR_AUDITOR_ROLE}', 'public.ads_provider_settings', 'SELECT') AS auditor_select;
+              "
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          volumeMounts:
+            - name: repair-sql
+              mountPath: /repair-sql
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: repair-sql
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi

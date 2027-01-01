@@ -10,3 +10,4 @@ resources:
 - backup-cronjob.yaml
 - postgresql-pg18.yaml
 - mfa-reset-requests-repair-job.yaml
+- ads-provider-settings-repair-job.yaml
