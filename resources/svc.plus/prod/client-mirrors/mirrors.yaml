@@ -35,7 +35,7 @@ spec:
   cloudflare_r2:
     id: global_r2
     bucket_name: svc-plus-releases-global
-    custom_domain: dl.svc.plus
+    custom_domain: dl.xworktech.com
     location: apac
     min_tls: "1.2"
     cors_allowed_origins:
@@ -52,7 +52,7 @@ spec:
     bucket_name: svc-plus-releases-cn-hk
     oss_region: cn-hongkong
     oss_acl: public-read
-    cdn_domain: cn-dl.svc.plus
+    cdn_domain: cn-dl.xworktech.com
     cdn_type: download
     # svc.plus holds an MIIT ICP filing, so "domestic" and "global" are also supported;
     # default to "overseas" with cn-hongkong OSS and allow single-line promotion.

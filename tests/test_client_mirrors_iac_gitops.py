@@ -30,7 +30,7 @@ class ClientMirrorsIacGitOpsContract(unittest.TestCase):
         self.assertIn("xworkmate", slugs)
 
         r2 = spec["cloudflare_r2"]
-        self.assertEqual(r2["custom_domain"], "dl.svc.plus")
+        self.assertEqual(r2["custom_domain"], "dl.xworktech.com")
         self.assertEqual(r2["location"], "apac")
         self.assertEqual(r2["vault_kv_path"], "prod/platform/storage/cloudflare-r2")
         self.assertIn("https://console.svc.plus", r2["cors_allowed_origins"])
@@ -38,7 +38,7 @@ class ClientMirrorsIacGitOpsContract(unittest.TestCase):
         ali = spec["aliyun_oss_cdn"]
         self.assertEqual(ali["oss_region"], "cn-hongkong")
         self.assertEqual(ali["oss_acl"], "public-read")
-        self.assertEqual(ali["cdn_domain"], "cn-dl.svc.plus")
+        self.assertEqual(ali["cdn_domain"], "cn-dl.xworktech.com")
         self.assertEqual(ali["cdn_type"], "download")
         self.assertEqual(ali["cdn_scope"], "overseas")
         self.assertEqual(ali["vault_kv_path"], "prod/platform/storage/aliyun-oss")

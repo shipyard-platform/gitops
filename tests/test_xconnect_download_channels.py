@@ -24,9 +24,9 @@ class XConnectDownloadChannelsContract(unittest.TestCase):
             self.assertEqual(cm["metadata"]["namespace"], namespace)
             payload = json.loads(cm["data"]["download-channels.json"])
             self.assertEqual(payload["schemaVersion"], 1)
-            self.assertEqual(payload["mirrors"]["cn"]["baseUrl"], "https://cn-dl.svc.plus")
+            self.assertEqual(payload["mirrors"]["cn"]["baseUrl"], "https://cn-dl.xworktech.com")
             self.assertEqual(payload["mirrors"]["cn"]["authMode"], "public-cdn-capped")
-            self.assertEqual(payload["mirrors"]["global"]["baseUrl"], "https://dl.svc.plus")
+            self.assertEqual(payload["mirrors"]["global"]["baseUrl"], "https://dl.xworktech.com")
             xconnect = payload["products"]["xconnect"]
             self.assertEqual(xconnect["matrixPath"], "/releases/xconnect/release-matrix.json")
             self.assertEqual(set(xconnect["stores"]), {"ios", "android", "windows", "macos"})
@@ -96,8 +96,8 @@ class XConnectDownloadChannelsContract(unittest.TestCase):
         self.assertEqual(
             targets,
             [
-                "https://cn-dl.svc.plus/releases/xconnect/release-matrix.json",
-                "https://dl.svc.plus/releases/xconnect/release-matrix.json",
+                "https://cn-dl.xworktech.com/releases/xconnect/release-matrix.json",
+                "https://dl.xworktech.com/releases/xconnect/release-matrix.json",
                 "https://console.svc.plus/download?product=xconnect",
             ],
         )
