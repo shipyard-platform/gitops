@@ -12,3 +12,6 @@ spec:
   - path: kv/metadata/prod/serverless/cloudflare
     capabilities:
     - read
+  - path: kv/data/prod/services/ads/runtime/ad-tier-signing
+    capabilities:
+    - read

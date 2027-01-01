@@ -265,6 +265,12 @@ spec:
                                 name: ai-gateway-admin-secrets
                                 key: LITELLM_RS_MASTER_KEY
                                 optional: true
+                          - name: AD_TIER_SIGNING_SECRET
+                            valueFrom:
+                              secretKeyRef:
+                                name: portal-ads-handoff-secrets
+                                key: AD_TIER_SIGNING_SECRET
+                                optional: true
                           - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
                             value: delta
                           - name: FLAG_BACKEND

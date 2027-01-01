@@ -5,9 +5,9 @@ separate roots per environment:
 
 ```text
 kv/uat/platform/{oidc,jwt,cloudflare,gcp,observability,gitea}
-kv/uat/services/{xconnect,ai-gateway}
+kv/uat/services/{xconnect,ai-gateway,ads}
 kv/prod/platform/{oidc,jwt,cloudflare,gcp,observability,gitea}
-kv/prod/services/{xconnect,ai-gateway}
+kv/prod/services/{xconnect,ai-gateway,ads}
 ```
 
 UAT maps to `open-platform-uat`; PROD maps to
@@ -185,6 +185,98 @@ On suspected exposure: revoke the key in the upstream provider console first, di
 entry in `/etc/xworkmate/litellm-rs-upstreams.yaml`, rotate the Vault value (`rotated_at` and
 `status="active"`), re-render `/etc/xworkmate/litellm-rs.env`, restart `litellm-rs.service`, and
 verify `/health`.
+
+## Ads Platform (`ad-tier-signing`) KV v2 contract
+
+The cross-origin ad-tier handoff signing secret (`AD_TIER_SIGNING_SECRET`) is stored under
+`kv/<env>/services/ads/runtime/ad-tier-signing`. Allowed `<env>` values are `sit`, `uat`, and
+`prod` (PROD: `kv/prod/services/ads/runtime/ad-tier-signing`; UAT/SIT use separate isolated
+`kv/uat/services/ads/runtime/ad-tier-signing` and `kv/sit/services/ads/runtime/ad-tier-signing`
+records with independently generated keys). Do **not** create `kv/shared/ads/*` or share keys
+across environments. Configure `max_versions=10`.
+
+### Field schema (`kv/<env>/services/ads/runtime/ad-tier-signing`)
+
+| Key | Required | Default / Example | Description |
+| --- | --- | --- | --- |
+| `signing_secret` | Yes | `""` (32-byte CSPRNG hex via `openssl rand -hex 32`) | Runtime env / Worker secret `AD_TIER_SIGNING_SECRET` used to HMAC-sign 60s ad-tier handoff tokens |
+| `previous_signing_secret` | Optional | `""` | Reserved dual-key slot for optional zero-drop rotation fallback verification |
+| `owner` | Yes | `platform-ops` | Secret owner team |
+| `rotation_interval_days` | Yes | `90` | Target rotation cadence |
+| `rotated_at` | Recommended | `""` (ISO-8601) | Last rotation timestamp |
+| `status` | Yes | `pending_key` → `active` | Lifecycle marker |
+
+### Consumers & exclusions
+
+- **Consumers (authorized)**:
+  - `web-saas-console` (K3s `prod-k3s-v6`, `console` container) via standalone `ExternalSecret/portal-ads-handoff-secrets` (secretKeyRef `optional: true`) — serves `console.svc.plus/api/auth/ad-tier-handoff`.
+  - `content-service-edge` Cloudflare Worker via `github-actions-content-service-edge-prod` (`hashicorp/vault-action@v4` + stdin-piped `wrangler secret put`) — serves `xworktech.com/{blogs,ebooks}/_api/ad-tier/sync`.
+- **Explicitly excluded (must never receive `AD_TIER_SIGNING_SECRET`)**:
+  - `accounts`, `billing`, `xconnect-controller` (do **not** add to `ExternalSecret/web-saas-secrets`).
+  - OpenNext serverless Workers (`frontend-ssr-{auth,console}-prod`) and `github-actions-opennext-prod-deploy`.
+
+### Three-role Vault policies
+
+| Policy | Consumer | Scope |
+| --- | --- | --- |
+| `prod-k3s-v6-web-saas-secrets-reader` | `web-saas-console` ESO (`portal-ads-handoff-secrets`) | Exact `read` on `kv/data/prod/services/ads/runtime/ad-tier-signing` only (no `list`, no wildcard; ACL managed on Vault via `github-actions-platform-ops-toolkit-prod-k3s-v6-service-secret-admin`) |
+| `github-actions-content-service-edge-prod` | `content-service-edge` deploy workflow (`deploy-content-edge.yml`) | Exact `read` on `kv/data/prod/services/ads/runtime/ad-tier-signing` only (no `list`, no wildcard; declared in `security/vault/policies/github-actions-content-service-edge-prod.yaml`) |
+| `prod-ads-secrets-admin` | Secret owner / protected rotation job | `create`, `read`, `update`, `list` on `kv/{data,metadata}/prod/services/ads/*` (no `destroy`/`delete`) |
+| `prod-ads-secrets-auditor` | Security / compliance audit | `read`, `list` on `kv/metadata/prod/services/ads/*` only (explicit `deny` on `kv/data/prod/services/ads/*`) |
+
+```hcl
+# prod-k3s-v6-web-saas-secrets-reader (append to existing live Vault ACL)
+# github-actions-content-service-edge-prod (declared in security/vault/policies/)
+path "kv/data/prod/services/ads/runtime/ad-tier-signing" {
+  capabilities = ["read"]
+}
+
+# prod-ads-secrets-admin
+path "kv/data/prod/services/ads/*" {
+  capabilities = ["create", "read", "update", "list"]
+}
+path "kv/metadata/prod/services/ads/*" {
+  capabilities = ["create", "read", "update", "list"]
+}
+
+# prod-ads-secrets-auditor
+path "kv/metadata/prod/services/ads/*" {
+  capabilities = ["read", "list"]
+}
+path "kv/data/prod/services/ads/*" {
+  capabilities = ["deny"]
+}
+```
+
+### Safe population & 90-day rotation runbook (60s handoff token / 24h `xw_ad_tier` cookie)
+
+Never pass secret values as CLI arguments or print them to logs. Populate via stdin JSON:
+
+```bash
+NEW_SECRET="$(openssl rand -hex 32)"
+printf '{"signing_secret":"%s","previous_signing_secret":"","owner":"platform-ops","rotation_interval_days":"90","rotated_at":"%s","status":"active"}\n' \
+  "$NEW_SECRET" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  | vault kv put kv/prod/services/ads/runtime/ad-tier-signing -
+unset NEW_SECRET
+```
+
+Verify metadata without reading plaintext values:
+
+```bash
+vault kv metadata get kv/prod/services/ads/runtime/ad-tier-signing
+```
+
+**Rotation cadence (every 90 days)**:
+
+Existing 24h `xw_ad_tier` browser cookies remain valid until natural 24h expiry; only an in-flight
+60s handoff redirect during the swap window can fail (failing safely without elevating tier; retrying
+sync succeeds immediately).
+
+1. Generate a new 32-byte CSPRNG hex value and update `signing_secret` + `rotated_at` via stdin (`vault kv patch kv/prod/services/ads/runtime/ad-tier-signing -`).
+2. Trigger `content-service` `deploy-content-edge.yml` on `main` to sync `AD_TIER_SIGNING_SECRET` to the Cloudflare Worker via stdin.
+3. Confirm ESO synced `ExternalSecret/portal-ads-handoff-secrets` (`<=5m`) and rollout-restart `Deployment/web-saas-console` in `web-saas-prod`.
+4. Smoke-test the `302` handoff flow -> `xw_ad_tier` cookie set without logging token or secret values.
+5. **Optional zero-drop dual-key upgrade**: If even a short retry window is unacceptable, copy the outgoing secret into `previous_signing_secret` and enable optional `AD_TIER_SIGNING_SECRET_PREVIOUS` verification in `content-service-edge` while `web-saas-console` rolls over, then clear `previous_signing_secret` to `""` after 5 minutes.
 
 ## AI Aggregator v1 minimal contract
 
