@@ -1,0 +1,14 @@
+---
+apiVersion: security.gitops/v1alpha1
+kind: VaultACLPolicy
+metadata:
+  name: github-actions-orchestrator-uat-snapshot
+  description: Read the GitHub App key and registry credentials for UAT snapshot builds.
+spec:
+  paths:
+  - path: kv/data/CICD/github-app/daily-snapshot
+    capabilities:
+    - read
+  - path: kv/data/CICD
+    capabilities:
+    - read
