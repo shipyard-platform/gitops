@@ -218,14 +218,14 @@ spec:
         scrape_timeout: 10s
         static_configs:
         - targets:
-          - https://cn-dl.svc.plus/releases/xconnect/release-matrix.json
+          - https://cn-dl.xworktech.com/releases/xconnect/release-matrix.json
           labels:
             service: xconnect-mirror-cn
             route: /releases/xconnect/release-matrix.json
             probe_module: release_http_ok
             expected_status: '200'
         - targets:
-          - https://dl.svc.plus/releases/xconnect/release-matrix.json
+          - https://dl.xworktech.com/releases/xconnect/release-matrix.json
           labels:
             service: xconnect-mirror-global
             route: /releases/xconnect/release-matrix.json
