@@ -254,7 +254,7 @@ spec:
                           - name: OBSERVABILITY_AUTH_USERNAME
                             value: observability
                           - name: FRONTEND_IMAGE
-                            value: ghcr.io/shipyard-kit/console:sha-47cff4e476fdbbb468cb7388211e59df5fa3c72f@sha256:1558ba3a485a576b7649ee1a9efde47ec5ecf1c2fdd81aaa22e8328d0f504bd9
+                            value: ghcr.io/shipyard-kit/console:sha-68f99a8d7c7f196b8f6ab62ebd1e5625fbe64a28@sha256:59b39799fdcb80ea6da2ad8ec01435b1d9e76a9080f9c8b195eb7fddec84f51b
                           - name: BRIDGE_SERVER_URL
                             value: https://xworkmate-cloud.svc.plus
                           - name: LITELLM_RS_BASE_URL
@@ -385,7 +385,7 @@ spec:
       deploymentProfile: single-container
       singleContainer:
         replicas: 0
-        image: ghcr.io/shipyard-kit/console:sha-47cff4e476fdbbb468cb7388211e59df5fa3c72f@sha256:1558ba3a485a576b7649ee1a9efde47ec5ecf1c2fdd81aaa22e8328d0f504bd9
+        image: ghcr.io/shipyard-kit/console:sha-68f99a8d7c7f196b8f6ab62ebd1e5625fbe64a28@sha256:59b39799fdcb80ea6da2ad8ec01435b1d9e76a9080f9c8b195eb7fddec84f51b
         resources:
           requests: {cpu: 100m, memory: 256Mi}
           limits: {cpu: 500m, memory: 512Mi}
@@ -413,7 +413,7 @@ spec:
       workload:
         replicas: 0
         env:
-          IMAGE: ghcr.io/shipyard-kit/accounts:sha-3675894b2d91bf06bd89ea6c4a6fdc5f095c6127@sha256:a9270b889868445adcc93e3c8bbd789dea08c9e02293e7b6e2ad2c8e96fc2673
+          IMAGE: ghcr.io/shipyard-kit/accounts:sha-27a83943672b3f5bca953de309d75f3d14668b9e@sha256:3972945b8700d51ebd38cbae1ba9463e17c34a1266e0e6ac39594a1160ae725f
           DB_HOST: postgresql-postgresql.postgresql-prod.svc.cluster.local
           DB_PORT: '5432'
           POSTGRES_USER: accounts_runtime
@@ -443,7 +443,7 @@ spec:
         - accounts-service-db-runtime
         - accounts-bootstrap
         - accounts-stripe
-        image: ghcr.io/shipyard-kit/accounts:sha-3675894b2d91bf06bd89ea6c4a6fdc5f095c6127@sha256:a9270b889868445adcc93e3c8bbd789dea08c9e02293e7b6e2ad2c8e96fc2673
+        image: ghcr.io/shipyard-kit/accounts:sha-27a83943672b3f5bca953de309d75f3d14668b9e@sha256:3972945b8700d51ebd38cbae1ba9463e17c34a1266e0e6ac39594a1160ae725f
         probes:
           startupProbe:
             httpGet:
