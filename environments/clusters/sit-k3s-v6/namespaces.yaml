@@ -88,3 +88,19 @@ metadata:
   labels:
     platform.svc.plus/environment: sit
     platform.svc.plus/cluster: sit-k3s-v6
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: iam-sit
+  labels:
+    platform.svc.plus/environment: sit
+    platform.svc.plus/cluster: sit-k3s-v6
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ai-gateway-sit
+  labels:
+    platform.svc.plus/environment: sit
+    platform.svc.plus/cluster: sit-k3s-v6

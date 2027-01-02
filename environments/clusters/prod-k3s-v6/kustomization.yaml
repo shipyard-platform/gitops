@@ -14,5 +14,7 @@ resources:
   - observability-kustomization.yaml
   - reloader-kustomization.yaml
   - web-saas-kustomization.yaml
+  - iam-kustomization.yaml
+  - ai-gateway-kustomization.yaml
   - cluster-identities-kustomization.yaml
   - migration-kustomization.yaml

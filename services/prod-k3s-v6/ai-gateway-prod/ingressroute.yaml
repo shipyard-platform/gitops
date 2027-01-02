@@ -1,0 +1,71 @@
+# Placed inside ai-gateway-prod (which is suspended in prod-k3s-v6) so live ingress-prod
+# routes remain untouched until SIT passes and ai-gateway-prod is unsuspended.
+# Reuses existing console-tls (*.svc.plus wildcard cert from CICD/domains/svc.plus).
+# /v1/* is public (JWT-authenticated at LiteLLM); /ui*, /team*, /key* are restricted to Overlay / cluster CIDR.
+---
+apiVersion: traefik.io/v1alpha1
+kind: TraefikService
+metadata:
+  name: fluxgate-ai-gateway-failover
+  namespace: ingress-prod
+spec:
+  failover:
+    service:
+      name: fluxgate
+      port: 8080
+    fallback:
+      kind: TraefikService
+      name: ai-gateway-litellm
+      namespace: ai-gateway-prod
+    errors:
+      status:
+        - "502-504"
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: ai-gateway-admin-ipallowlist
+  namespace: ingress-prod
+spec:
+  ipAllowList:
+    sourceRange:
+      - 100.64.0.0/10   # Tailscale / XConnect Overlay admin subnet
+      - 10.42.0.0/16    # K3s Pod CIDR
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: prod-ai-gateway-hybrid
+  namespace: ingress-prod
+  labels:
+    platform.svc.plus/cluster: prod-k3s-v6
+    platform.svc.plus/environment: prod
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    # 1) Public OpenAI-compatible inference API -> FluxGate failover -> Flagger weighted TraefikService
+    - match: Host(`ai.svc.plus`) && PathPrefix(`/v1/`)
+      kind: Rule
+      priority: 250
+      services:
+        - kind: TraefikService
+          name: fluxgate-ai-gateway-failover
+    # 2) Admin UI and key/team management APIs restricted to Overlay / cluster CIDR
+    - match: >-
+        Host(`ai.svc.plus`) && (
+        PathPrefix(`/ui`) ||
+        PathPrefix(`/team`) ||
+        PathPrefix(`/key`)
+        )
+      kind: Rule
+      priority: 200
+      middlewares:
+        - name: ai-gateway-admin-ipallowlist
+          namespace: ingress-prod
+      services:
+        - kind: TraefikService
+          name: ai-gateway-litellm
+          namespace: ai-gateway-prod
+  tls:
+    secretName: console-tls

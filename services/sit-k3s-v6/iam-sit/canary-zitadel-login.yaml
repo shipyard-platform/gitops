@@ -1,0 +1,36 @@
+apiVersion: flagger.app/v1beta1
+kind: Canary
+metadata:
+  name: zitadel-login
+  namespace: iam-sit
+spec:
+  provider: traefik
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: zitadel-login
+  progressDeadlineSeconds: 240
+  service:
+    port: 3000
+    targetPort: 3000
+  analysis:
+    interval: 15s
+    threshold: 3
+    maxWeight: 50
+    stepWeight: 10
+    metrics:
+      - name: traefik-error-rate
+        templateRef:
+          name: traefik-error-rate
+          namespace: iam-sit
+        thresholdRange:
+          max: 1
+        interval: 2m
+    webhooks:
+      - name: login-pre-rollout-health
+        type: pre-rollout
+        url: http://flagger-loadtester.web-saas-sit/
+        timeout: 15s
+        metadata:
+          type: bash
+          cmd: "curl -fsS --max-time 5 http://zitadel-login-canary.iam-sit:3000/ui/v2/login/healthy"

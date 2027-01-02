@@ -1,0 +1,16 @@
+---
+apiVersion: security.gitops/v1alpha1
+kind: VaultACLPolicy
+metadata:
+  name: zitadel-finops-readonly-agent
+  description: Machine FinOps read-only agent policy issued via ZITADEL JWT auth for short-lived STS/WIF inspection.
+spec:
+  paths:
+    - path: kv/data/prod/finops/readonly
+      capabilities: [read]
+    - path: aws/sts/finops-readonly
+      capabilities: [read]
+    - path: gcp/token/finops-readonly
+      capabilities: [read]
+    - path: auth/token/lookup-self
+      capabilities: [read]

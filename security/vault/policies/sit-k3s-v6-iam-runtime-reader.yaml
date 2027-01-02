@@ -1,0 +1,12 @@
+---
+apiVersion: security.gitops/v1alpha1
+kind: VaultACLPolicy
+metadata:
+  name: sit-k3s-v6-iam-runtime-reader
+  description: Least-privilege read-only access to SIT ZITADEL IAM runtime credentials for sit-k3s-v6 iam-sit ESO.
+spec:
+  paths:
+    - path: kv/data/sit/iam/runtime
+      capabilities: [read]
+    - path: auth/token/lookup-self
+      capabilities: [read]

@@ -1,0 +1,18 @@
+---
+apiVersion: security.gitops/v1alpha1
+kind: VaultACLPolicy
+metadata:
+  name: prod-k3s-v6-ai-gateway-runtime-reader
+  description: Least-privilege read-only access to PROD LiteLLM AI subscription pool and multi-cloud backend credentials.
+spec:
+  paths:
+    - path: kv/data/prod/ai-pool/runtime
+      capabilities: [read]
+    - path: kv/data/prod/ai-pool/google-ai-pro
+      capabilities: [read]
+    - path: kv/data/prod/ai-pool/codex-enterprise
+      capabilities: [read]
+    - path: kv/data/prod/ai-pool/multicloud
+      capabilities: [read]
+    - path: auth/token/lookup-self
+      capabilities: [read]

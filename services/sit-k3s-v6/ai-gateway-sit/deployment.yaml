@@ -1,0 +1,98 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-gateway-litellm
+  namespace: ai-gateway-sit
+  labels:
+    app.kubernetes.io/name: ai-gateway-litellm
+    app.kubernetes.io/component: gateway
+    platform.svc.plus/cluster: sit-k3s-v6
+    platform.svc.plus/environment: sit
+spec:
+  # Managed by Flagger Canary (primary/canary traffic split).
+  replicas: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ai-gateway-litellm
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ai-gateway-litellm
+        app.kubernetes.io/component: gateway
+        platform.svc.plus/cluster: sit-k3s-v6
+        platform.svc.plus/environment: sit
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: litellm
+          image: ghcr.io/berriai/litellm:main-v1.65.0-stable@sha256:d781cd3d736b1bd34f9964ebc491a9f91fb8fa140f35d4e6b4176c19dd2b306b
+          imagePullPolicy: IfNotPresent
+          args:
+            - --config
+            - /etc/litellm/config.yaml
+            - --host
+            - 0.0.0.0
+            - --port
+            - "4000"
+          ports:
+            - name: http
+              containerPort: 4000
+              protocol: TCP
+          env:
+            - name: JWT_PUBLIC_KEY_URL
+              value: https://iam-sit.svc.plus/oauth/v2/keys
+            - name: JWT_ISSUER
+              value: https://iam-sit.svc.plus
+            - name: JWT_AUDIENCE
+              value: ai-gateway
+          envFrom:
+            - secretRef:
+                name: ai-gateway-litellm-secrets
+                optional: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          livenessProbe:
+            httpGet:
+              path: /health/liveliness
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health/readiness
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          volumeMounts:
+            - name: litellm-config
+              mountPath: /etc/litellm/config.yaml
+              subPath: config.yaml
+              readOnly: true
+      volumes:
+        - name: litellm-config
+          configMap:
+            name: litellm-config
+            items:
+              - key: config.yaml
+                path: config.yaml

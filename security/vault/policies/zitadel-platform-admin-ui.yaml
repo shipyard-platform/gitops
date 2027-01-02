@@ -1,0 +1,22 @@
+---
+apiVersion: security.gitops/v1alpha1
+kind: VaultACLPolicy
+metadata:
+  name: zitadel-platform-admin-ui
+  description: Human platform admin policy issued via ZITADEL OIDC. No delete on prod data or metadata.
+spec:
+  paths:
+    - path: kv/metadata/prod/*
+      capabilities: [read, list]
+    - path: kv/metadata/sit/*
+      capabilities: [read, list]
+    - path: kv/data/sit/*
+      capabilities: [read, create, update]
+    - path: kv/data/prod/*
+      capabilities: [read]
+    - path: sys/health
+      capabilities: [read]
+    - path: auth/token/lookup-self
+      capabilities: [read]
+    - path: auth/token/renew-self
+      capabilities: [update]

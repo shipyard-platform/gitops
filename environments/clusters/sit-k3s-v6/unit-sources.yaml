@@ -129,3 +129,27 @@ spec:
   url: https://github.com/shipyard-platform/gitops.git
   ref:
     branch: main
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: iam-sit-config
+  namespace: flux-system
+spec:
+  suspend: false
+  interval: 1m
+  url: https://github.com/shipyard-platform/gitops.git
+  ref:
+    branch: main
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: ai-gateway-sit-config
+  namespace: flux-system
+spec:
+  suspend: false
+  interval: 1m
+  url: https://github.com/shipyard-platform/gitops.git
+  ref:
+    branch: main

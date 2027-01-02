@@ -1,0 +1,16 @@
+---
+apiVersion: security.gitops/v1alpha1
+kind: VaultACLPolicy
+metadata:
+  name: zitadel-multicloud-iam-federation
+  description: Machine multi-cloud IAM federation policy issuing short-lived AWS STS and GCP tokens without static keys.
+spec:
+  paths:
+    - path: aws/sts/multicloud-readonly
+      capabilities: [read]
+    - path: gcp/token/multicloud-readonly
+      capabilities: [read]
+    - path: kv/data/prod/ai-pool/multicloud-readonly
+      capabilities: [read]
+    - path: auth/token/lookup-self
+      capabilities: [read]

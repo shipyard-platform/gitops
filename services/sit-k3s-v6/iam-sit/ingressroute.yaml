@@ -1,0 +1,68 @@
+# Public hostname: iam-sit.svc.plus. Reuses *.svc.plus wildcard TLS Secret in ingress-sit.
+# /saml/v2, /scim/v2, and /openapi are intentionally unrouted (Traefik returns 404).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: iam-admin-ipallowlist
+  namespace: ingress-sit
+spec:
+  ipAllowList:
+    sourceRange:
+      - 100.64.0.0/10   # Tailscale / XConnect Overlay admin subnet
+      - 10.42.0.0/16    # K3s Pod CIDR
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: sit-iam-routes
+  namespace: ingress-sit
+  labels:
+    platform.svc.plus/cluster: sit-k3s-v6
+    platform.svc.plus/environment: sit
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    # 1) Public Login V2 UI -> Flagger weighted TraefikService
+    - match: Host(`iam-sit.svc.plus`) && PathPrefix(`/ui/v2/login`)
+      kind: Rule
+      priority: 250
+      services:
+        - kind: TraefikService
+          name: zitadel-login
+          namespace: iam-sit
+    # 2) Public minimal OIDC / OAuth2 endpoints + static assets -> Flagger TraefikService (h2c)
+    - match: >-
+        Host(`iam-sit.svc.plus`) && (
+        Path(`/.well-known/openid-configuration`) ||
+        Path(`/.well-known/oauth-authorization-server`) ||
+        PathPrefix(`/oauth/v2`) ||
+        PathPrefix(`/oidc/v1`) ||
+        PathPrefix(`/assets/v1`)
+        )
+      kind: Rule
+      priority: 240
+      services:
+        - kind: TraefikService
+          name: zitadel
+          namespace: iam-sit
+    # 3) Admin Console and management APIs restricted to Overlay / cluster CIDR
+    - match: >-
+        Host(`iam-sit.svc.plus`) && (
+        PathPrefix(`/ui/console`) ||
+        PathPrefix(`/admin/v1`) ||
+        PathPrefix(`/management/v1`) ||
+        PathPrefix(`/system/v1`) ||
+        PathPrefix(`/zitadel.`)
+        )
+      kind: Rule
+      priority: 200
+      middlewares:
+        - name: iam-admin-ipallowlist
+          namespace: ingress-sit
+      services:
+        - kind: TraefikService
+          name: zitadel
+          namespace: iam-sit
+  tls:
+    secretName: shared-observability-tls

@@ -1,0 +1,21 @@
+---
+apiVersion: security.gitops/v1alpha1
+kind: VaultJWTAuthRole
+metadata:
+  name: zitadel-jwt-finops-readonly-agent
+  description: Machine JWT role federated from ZITADEL for FinOps read-only inspection scripts/agents (no static AK/SK).
+spec:
+  role_type: jwt
+  user_claim: sub
+  bound_audiences:
+    - vault-finops
+  bound_claims_type: string
+  bound_claims:
+    actor_type: machine
+    roles: finops:readonly
+  token_policies:
+    - zitadel-finops-readonly-agent
+  token_no_default_policy: true
+  token_type: batch
+  token_ttl: 15m
+  token_max_ttl: 20m
