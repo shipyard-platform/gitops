@@ -381,19 +381,21 @@ class TestK3sIamAiGatewayContract(unittest.TestCase):
             self.assertFalse(doc["spec"]["suspend"], fname)
             self.assertFalse(doc["spec"]["wait"], fname)
 
-        # PROD
+        # PROD: Phase-1 canary enables iam-prod; ai-gateway-prod remains suspended
+        # until remaining external AI provider keys are seeded in Vault.
         prod_root = ROOT / "environments/clusters/prod-k3s-v6"
         prod_ns = {d["metadata"]["name"] for d in load_docs(prod_root / "namespaces.yaml")}
         self.assertTrue({"iam-prod", "ai-gateway-prod"}.issubset(prod_ns))
         prod_sources = {d["metadata"]["name"]: d for d in load_docs(prod_root / "unit-sources.yaml")}
-        self.assertTrue(prod_sources["iam-prod-config"]["spec"]["suspend"])
+        self.assertFalse(prod_sources["iam-prod-config"]["spec"]["suspend"])
         self.assertTrue(prod_sources["ai-gateway-prod-config"]["spec"]["suspend"])
         prod_kust = yaml.safe_load((prod_root / "kustomization.yaml").read_text(encoding="utf-8"))
         self.assertIn("iam-kustomization.yaml", prod_kust["resources"])
         self.assertIn("ai-gateway-kustomization.yaml", prod_kust["resources"])
-        for fname in ("iam-kustomization.yaml", "ai-gateway-kustomization.yaml"):
-            doc = yaml.safe_load((prod_root / fname).read_text(encoding="utf-8"))
-            self.assertTrue(doc["spec"]["suspend"], fname)
+        iam_doc = yaml.safe_load((prod_root / "iam-kustomization.yaml").read_text(encoding="utf-8"))
+        ai_doc = yaml.safe_load((prod_root / "ai-gateway-kustomization.yaml").read_text(encoding="utf-8"))
+        self.assertFalse(iam_doc["spec"]["suspend"], "iam-kustomization.yaml")
+        self.assertTrue(ai_doc["spec"]["suspend"], "ai-gateway-kustomization.yaml")
 
     def test_fluxgate_iam_and_ai_gateway_blocks(self):
         fg = yaml.safe_load(
