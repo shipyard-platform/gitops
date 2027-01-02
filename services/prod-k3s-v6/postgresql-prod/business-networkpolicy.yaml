@@ -20,3 +20,4 @@ spec:
           - ingress-prod
           - observability-prod
           - vault-prod
+          - iam-prod

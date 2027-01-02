@@ -125,16 +125,16 @@ class TestFlagdZitadelSsoContract(unittest.TestCase):
         self.assertFalse(sit_fk["spec"]["suspend"])
         self.assertFalse(sit_fk["spec"]["wait"])
 
-        # PROD suspended
+        # PROD enabled for Phase-1 grayscale rollout (defaultVariant=off, internal allowlist only)
         prod_root = ROOT / "environments/clusters/prod-k3s-v6"
         prod_ns = {d["metadata"]["name"] for d in load_docs(prod_root / "namespaces.yaml")}
         self.assertIn("flagd-prod", prod_ns)
         prod_sources = {d["metadata"]["name"]: d for d in load_docs(prod_root / "unit-sources.yaml")}
-        self.assertTrue(prod_sources["flagd-prod-config"]["spec"]["suspend"])
+        self.assertFalse(prod_sources["flagd-prod-config"]["spec"]["suspend"])
         prod_kust = yaml.safe_load((prod_root / "kustomization.yaml").read_text(encoding="utf-8"))
         self.assertIn("flagd-kustomization.yaml", prod_kust["resources"])
         prod_fk = yaml.safe_load((prod_root / "flagd-kustomization.yaml").read_text(encoding="utf-8"))
-        self.assertTrue(prod_fk["spec"]["suspend"])
+        self.assertFalse(prod_fk["spec"]["suspend"])
 
 
 if __name__ == "__main__":

@@ -48,7 +48,8 @@ spec:
   ipAllowList:
     sourceRange:
       - 100.64.0.0/10   # Tailscale / XConnect Overlay admin subnet
-      - 10.42.0.0/16    # K3s Pod CIDR
+      - 10.42.0.0/16    # Default K3s Pod CIDR
+      - 10.54.0.0/24    # prod-k3s-v6-ulhost Pod CIDR
 ---
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute

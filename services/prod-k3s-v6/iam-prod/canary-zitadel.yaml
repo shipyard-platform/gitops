@@ -1,24 +1,8 @@
 # Flagger Canary for ZITADEL Core (PROD).
 # NOTE: Schema-changing ZITADEL upgrades are DB-class releases; back up PostgreSQL and
 # verify setupJob on an isolated clone before rolling out any schema migration.
-apiVersion: flagger.app/v1beta1
-kind: MetricTemplate
-metadata:
-  name: traefik-error-rate
-  namespace: iam-prod
-spec:
-  provider:
-    type: prometheus
-    address: http://observability-observability-stack-victoria-metrics.observability-prod:8428
-  query: |
-    (
-      100 - (
-        sum(rate(traefik_service_requests_total{service=~"iam-prod-{{ target }}-canary-.*(@kubernetescrd)?",code!~"5.*"}[{{ interval }}]))
-        /
-        sum(rate(traefik_service_requests_total{service=~"iam-prod-{{ target }}-canary-.*(@kubernetescrd)?"}[{{ interval }}]))
-      ) * 100
-    ) or vector(0)
----
+# Metrics gate matches live web-saas-prod canaries (webhooks-only until authenticated
+# VictoriaMetrics read endpoint is exposed on prod-k3s-v6-ulhost).
 apiVersion: flagger.app/v1beta1
 kind: Canary
 metadata:
@@ -41,14 +25,6 @@ spec:
     threshold: 3
     maxWeight: 50
     stepWeight: 10
-    metrics:
-      - name: traefik-error-rate
-        templateRef:
-          name: traefik-error-rate
-          namespace: iam-prod
-        thresholdRange:
-          max: 1
-        interval: 2m
     webhooks:
       - name: zitadel-pre-rollout-oidc
         type: pre-rollout

@@ -1,3 +1,6 @@
+# Flagger Canary for ZITADEL Login UI v2 (PROD).
+# Metrics gate matches live web-saas-prod canaries (webhooks-only until authenticated
+# VictoriaMetrics read endpoint is exposed on prod-k3s-v6-ulhost).
 apiVersion: flagger.app/v1beta1
 kind: Canary
 metadata:
@@ -18,14 +21,6 @@ spec:
     threshold: 3
     maxWeight: 50
     stepWeight: 10
-    metrics:
-      - name: traefik-error-rate
-        templateRef:
-          name: traefik-error-rate
-          namespace: iam-prod
-        thresholdRange:
-          max: 1
-        interval: 2m
     webhooks:
       - name: login-pre-rollout-health
         type: pre-rollout
