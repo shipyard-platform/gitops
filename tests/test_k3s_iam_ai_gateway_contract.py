@@ -178,7 +178,8 @@ class TestK3sIamAiGatewayContract(unittest.TestCase):
 
     def test_zitadel_canary_service_name(self):
         for cluster, ns in (("sit-k3s-v6", "iam-sit"), ("prod-k3s-v6", "iam-prod")):
-            canary = yaml.safe_load((ROOT / f"services/{cluster}/{ns}/canary-zitadel.yaml").read_text(encoding="utf-8"))
+            docs = load_docs(ROOT / f"services/{cluster}/{ns}/canary-zitadel.yaml")
+            canary = next(d for d in docs if d["kind"] == "Canary")
             svc = canary["spec"]["service"]
             self.assertEqual(svc["name"], "zitadel", cluster)
             self.assertEqual(svc["portName"], "h2c", cluster)
