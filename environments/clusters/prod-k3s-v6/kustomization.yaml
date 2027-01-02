@@ -16,5 +16,6 @@ resources:
   - web-saas-kustomization.yaml
   - iam-kustomization.yaml
   - ai-gateway-kustomization.yaml
+  - flagd-kustomization.yaml
   - cluster-identities-kustomization.yaml
   - migration-kustomization.yaml

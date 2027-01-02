@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: flagd-flags
+  namespace: flagd-prod
+data:
+  flags.yaml: |
+    flags:
+      iam.zitadel_sso_enabled:
+        state: ENABLED
+        defaultVariant: "off"
+        variants:
+          "on": true
+          "off": false
+        targeting:
+          if:
+            - or:
+                - "==":
+                    - var: email
+                    - admin@svc.plus
+                - "==":
+                    - var: email_domain
+                    - svc.plus
+                - in:
+                    - var: role
+                    - - admin
+                      - operator
+                      - superadmin
+                      - internal
+            - "on"
+            - "off"

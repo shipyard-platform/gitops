@@ -153,3 +153,15 @@ spec:
   url: https://github.com/shipyard-platform/gitops.git
   ref:
     branch: main
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: flagd-sit-config
+  namespace: flux-system
+spec:
+  suspend: false
+  interval: 1m
+  url: https://github.com/shipyard-platform/gitops.git
+  ref:
+    branch: main
