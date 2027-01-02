@@ -46,9 +46,10 @@ Create one ZITADEL Project (`svc-plus-platform`) with roles (e.g., `platform:adm
 
 ## 3. HashiCorp Vault (`vault.svc.plus`): Workforce OIDC + Workload JWT
 
-1. **Workforce OIDC (`auth/oidc`)**:
+1. **Workforce OIDC (`auth/zitadel-oidc`)**:
    - Create ZITADEL Web App `vault-workforce` with Redirect URIs:
-     - `https://vault.svc.plus/ui/vault/auth/oidc/oidc/callback`
+     - `https://vault.svc.plus/ui/vault/auth/zitadel-oidc/oidc/callback`
+     - `http://localhost:8250/oidc/callback` (Vault CLI local login; note `identity-integrations.yaml` only lists HTTPS URIs per schema)
      - `https://vault.svc.plus/oidc/callback`
    - Store `client_id` / `client_secret` in `kv/iam/prod/vault/workforce/workforce`.
    - Bind `oidc_discovery_url=https://iam.svc.plus`, role `zitadel-oidc-platform-admin` (declared in `security/vault/roles/zitadel-oidc-platform-admin.yaml`), `bound_claims` matching `actor_type=human` and `roles=platform:admin`.

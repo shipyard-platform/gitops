@@ -38,7 +38,7 @@ spec:
           oidc_supported: true
           capability_evidence_url: https://developer.hashicorp.com/vault/docs/auth/jwt/oidc-providers/zitadel
           redirect_uris:
-            - https://vault.svc.plus/ui/vault/auth/oidc/oidc/callback
+            - https://vault.svc.plus/ui/vault/auth/zitadel-oidc/oidc/callback
             - https://vault.svc.plus/oidc/callback
           role_claim: urn:zitadel:iam:org:project:roles
           vault_ref: kv/iam/prod/vault/workforce/workforce
