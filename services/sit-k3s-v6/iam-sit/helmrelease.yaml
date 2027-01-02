@@ -65,15 +65,29 @@ spec:
           Execution:
             Enabled: false
         LogStore:
+          Access:
+            Stdout:
+              Enabled: false
           Execution:
             Stdout:
               Enabled: false
+        Instrumentation:
+          Trace:
+            Exporter:
+              Type: "none"
+        Console:
+          PostHog:
+            URL: ""
+            Token: ""
         Projections:
           RequeueEvery: 5m
           MaxParallelTriggers: 2
         DefaultInstance:
           Limits:
             AuditLogRetention: 720h
+          LoginPolicy:
+            AllowRegister: false
+            AllowExternalIdp: false
         Database:
           Postgres:
             Host: postgresql-postgresql.postgresql-sit.svc.cluster.local
