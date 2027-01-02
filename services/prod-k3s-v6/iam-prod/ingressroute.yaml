@@ -1,0 +1,119 @@
+# Placed inside iam-prod (which is suspended in prod-k3s-v6) so live ingress-prod
+# routes remain untouched until SIT passes and iam-prod is unsuspended.
+# Reuses existing console-tls (*.svc.plus wildcard cert from CICD/domains/svc.plus).
+# /saml/v2, /scim/v2, and /openapi are intentionally unrouted (Traefik returns 404).
+---
+apiVersion: traefik.io/v1alpha1
+kind: TraefikService
+metadata:
+  name: fluxgate-iam-login-failover
+  namespace: ingress-prod
+spec:
+  failover:
+    service:
+      name: fluxgate
+      port: 8080
+    fallback:
+      kind: TraefikService
+      name: zitadel-login
+      namespace: iam-prod
+    errors:
+      status:
+        - "502-504"
+---
+apiVersion: traefik.io/v1alpha1
+kind: TraefikService
+metadata:
+  name: fluxgate-iam-core-failover
+  namespace: ingress-prod
+spec:
+  failover:
+    service:
+      name: fluxgate
+      port: 8080
+    fallback:
+      kind: TraefikService
+      name: zitadel
+      namespace: iam-prod
+    errors:
+      status:
+        - "502-504"
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: iam-admin-ipallowlist
+  namespace: ingress-prod
+spec:
+  ipAllowList:
+    sourceRange:
+      - 100.64.0.0/10   # Tailscale / XConnect Overlay admin subnet
+      - 10.42.0.0/16    # K3s Pod CIDR
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: prod-iam-hybrid
+  namespace: ingress-prod
+  labels:
+    platform.svc.plus/cluster: prod-k3s-v6
+    platform.svc.plus/environment: prod
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    # 1) Pure frontend static assets + Login V2 -> FluxGate (CF Pages/Worker weight 100 -> K3s -> VPS fallback)
+    - match: >-
+        Host(`iam.svc.plus`) && (
+        PathPrefix(`/ui/v2/login`) ||
+        PathPrefix(`/assets/v1`)
+        )
+      kind: Rule
+      priority: 260
+      services:
+        - name: fluxgate-iam-login-failover
+          kind: TraefikService
+    # 2) Read-only OIDC Discovery & JWKS -> FluxGate (CF edge cache -> K3s -> VPS fallback)
+    - match: >-
+        Host(`iam.svc.plus`) && (
+        Path(`/.well-known/openid-configuration`) ||
+        Path(`/.well-known/oauth-authorization-server`) ||
+        Path(`/oauth/v2/keys`)
+        )
+      kind: Rule
+      priority: 255
+      services:
+        - name: fluxgate-iam-core-failover
+          kind: TraefikService
+    # 3) Stateful OIDC / OAuth2 endpoints -> direct Flagger weighted TraefikService (h2c)
+    - match: >-
+        Host(`iam.svc.plus`) && (
+        PathPrefix(`/oauth/v2`) ||
+        PathPrefix(`/oidc/v1`)
+        )
+      kind: Rule
+      priority: 240
+      services:
+        - kind: TraefikService
+          name: zitadel
+          namespace: iam-prod
+    # 4) Admin Console and management APIs restricted to Overlay / cluster CIDR
+    - match: >-
+        Host(`iam.svc.plus`) && (
+        PathPrefix(`/ui/console`) ||
+        PathPrefix(`/admin/v1`) ||
+        PathPrefix(`/management/v1`) ||
+        PathPrefix(`/system/v1`) ||
+        PathPrefix(`/zitadel.`)
+        )
+      kind: Rule
+      priority: 200
+      middlewares:
+        - name: iam-admin-ipallowlist
+          namespace: ingress-prod
+      services:
+        - kind: TraefikService
+          name: zitadel
+          namespace: iam-prod
+  tls:
+    secretName: console-tls

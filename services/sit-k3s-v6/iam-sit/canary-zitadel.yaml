@@ -1,0 +1,68 @@
+# Flagger Canary for ZITADEL Core (SIT).
+# NOTE: Schema-changing ZITADEL upgrades are DB-class releases; back up PostgreSQL and
+# verify setupJob on an isolated clone before rolling out any schema migration.
+apiVersion: flagger.app/v1beta1
+kind: MetricTemplate
+metadata:
+  name: traefik-error-rate
+  namespace: iam-sit
+spec:
+  provider:
+    type: prometheus
+    address: http://observability-observability-stack-victoria-metrics.observability-sit:8428
+  query: |
+    (
+      100 - (
+        sum(rate(traefik_service_requests_total{service=~"iam-sit-{{ target }}-canary-.*(@kubernetescrd)?",code!~"5.*"}[{{ interval }}]))
+        /
+        sum(rate(traefik_service_requests_total{service=~"iam-sit-{{ target }}-canary-.*(@kubernetescrd)?"}[{{ interval }}]))
+      ) * 100
+    ) or vector(0)
+---
+apiVersion: flagger.app/v1beta1
+kind: Canary
+metadata:
+  name: zitadel
+  namespace: iam-sit
+spec:
+  provider: traefik
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: zitadel
+  progressDeadlineSeconds: 300
+  service:
+    port: 8080
+    targetPort: 8080
+    name: h2c
+    appProtocol: kubernetes.io/h2c
+  analysis:
+    interval: 20s
+    threshold: 3
+    maxWeight: 50
+    stepWeight: 10
+    metrics:
+      - name: traefik-error-rate
+        templateRef:
+          name: traefik-error-rate
+          namespace: iam-sit
+        thresholdRange:
+          max: 1
+        interval: 2m
+    webhooks:
+      - name: zitadel-pre-rollout-oidc
+        type: pre-rollout
+        url: http://flagger-loadtester.web-saas-sit/
+        timeout: 15s
+        metadata:
+          type: bash
+          cmd: >-
+            curl -fsS --max-time 5 -H "Host: iam-sit.svc.plus" -H "X-Forwarded-Proto: https"
+            http://zitadel-canary.iam-sit:8080/.well-known/openid-configuration | grep -q '"issuer":"https://iam-sit.svc.plus"'
+      - name: zitadel-rollout-ready
+        type: rollout
+        url: http://flagger-loadtester.web-saas-sit/
+        timeout: 15s
+        metadata:
+          type: bash
+          cmd: "curl -fsS --max-time 5 http://zitadel-canary.iam-sit:8080/debug/ready"

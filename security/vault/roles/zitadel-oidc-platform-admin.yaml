@@ -1,0 +1,24 @@
+---
+apiVersion: security.gitops/v1alpha1
+kind: VaultJWTAuthRole
+metadata:
+  name: zitadel-oidc-platform-admin
+  description: Human Vault UI OIDC login role federated from ZITADEL (requires flattened platform:admin role and human actor_type).
+spec:
+  role_type: oidc
+  user_claim: sub
+  groups_claim: roles
+  bound_audiences:
+    - vault-ui
+  bound_claims_type: string
+  bound_claims:
+    actor_type: human
+    roles: platform:admin
+  allowed_redirect_uris:
+    - https://vault.svc.plus/ui/vault/auth/zitadel-oidc/oidc/callback
+    - http://localhost:8250/oidc/callback
+  token_policies:
+    - zitadel-platform-admin-ui
+  token_no_default_policy: true
+  token_ttl: 1h
+  token_max_ttl: 4h

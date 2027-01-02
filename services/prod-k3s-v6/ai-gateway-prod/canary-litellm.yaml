@@ -1,0 +1,62 @@
+# Flagger Canary for LiteLLM AI Gateway (PROD).
+apiVersion: flagger.app/v1beta1
+kind: MetricTemplate
+metadata:
+  name: traefik-error-rate
+  namespace: ai-gateway-prod
+spec:
+  provider:
+    type: prometheus
+    address: http://observability-observability-stack-victoria-metrics.observability-prod:8428
+  query: |
+    (
+      100 - (
+        sum(rate(traefik_service_requests_total{service=~"ai-gateway-prod-{{ target }}-canary-.*(@kubernetescrd)?",code!~"5.*"}[{{ interval }}]))
+        /
+        sum(rate(traefik_service_requests_total{service=~"ai-gateway-prod-{{ target }}-canary-.*(@kubernetescrd)?"}[{{ interval }}]))
+      ) * 100
+    ) or vector(0)
+---
+apiVersion: flagger.app/v1beta1
+kind: Canary
+metadata:
+  name: ai-gateway-litellm
+  namespace: ai-gateway-prod
+spec:
+  provider: traefik
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: ai-gateway-litellm
+  progressDeadlineSeconds: 300
+  service:
+    port: 4000
+    targetPort: 4000
+  analysis:
+    interval: 20s
+    threshold: 3
+    maxWeight: 50
+    stepWeight: 10
+    metrics:
+      - name: traefik-error-rate
+        templateRef:
+          name: traefik-error-rate
+          namespace: ai-gateway-prod
+        thresholdRange:
+          max: 1
+        interval: 2m
+    webhooks:
+      - name: litellm-pre-rollout-liveliness
+        type: pre-rollout
+        url: http://flagger-loadtester.web-saas-prod/
+        timeout: 15s
+        metadata:
+          type: bash
+          cmd: "curl -fsS --max-time 5 http://ai-gateway-litellm-canary.ai-gateway-prod:4000/health/liveliness"
+      - name: litellm-rollout-readiness
+        type: rollout
+        url: http://flagger-loadtester.web-saas-prod/
+        timeout: 15s
+        metadata:
+          type: bash
+          cmd: "curl -fsS --max-time 5 http://ai-gateway-litellm-canary.ai-gateway-prod:4000/health/readiness"

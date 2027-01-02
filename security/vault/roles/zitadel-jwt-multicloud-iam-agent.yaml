@@ -1,0 +1,21 @@
+---
+apiVersion: security.gitops/v1alpha1
+kind: VaultJWTAuthRole
+metadata:
+  name: zitadel-jwt-multicloud-iam-agent
+  description: Machine JWT role federated from ZITADEL issuing short-lived multi-cloud STS/WIF tokens for automation agents.
+spec:
+  role_type: jwt
+  user_claim: sub
+  bound_audiences:
+    - vault-multicloud-iam
+  bound_claims_type: string
+  bound_claims:
+    actor_type: machine
+    roles: ops:agent
+  token_policies:
+    - zitadel-multicloud-iam-federation
+  token_no_default_policy: true
+  token_type: batch
+  token_ttl: 15m
+  token_max_ttl: 20m

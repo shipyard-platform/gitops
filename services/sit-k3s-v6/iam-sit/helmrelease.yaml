@@ -1,0 +1,165 @@
+# Zero-fork trimmed ZITADEL v4.19.3 (official Helm chart 10.5.0).
+# Upgrade classification:
+# - Config-only / Login UI / patch releases without SQL schema changes: Flagger Canary.
+# - Any EventStore / SQL schema upgrade: DB-class release (backup PG + isolated restore
+#   verification + reviewed initJob/setupJob rollout before enabling traffic shift).
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: zitadel
+  namespace: iam-sit
+spec:
+  suspend: false
+  interval: 5m
+  releaseName: zitadel
+  targetNamespace: iam-sit
+  chart:
+    spec:
+      chart: zitadel
+      version: "10.5.0"
+      sourceRef:
+        kind: HelmRepository
+        name: zitadel
+        namespace: iam-sit
+  install:
+    remediation:
+      retries: 1
+  upgrade:
+    remediation:
+      retries: 1
+  values:
+    fullnameOverride: zitadel
+    # Replicas are owned by Flagger Canary (canary-zitadel.yaml / canary-zitadel-login.yaml).
+    replicaCount: 0
+    image:
+      repository: ghcr.io/zitadel/zitadel
+      tag: "v4.19.3@sha256:d8430210beea5319bce553a0e6ff77167e30633535c3e072938c6b675f3c115e"
+      pullPolicy: IfNotPresent
+    env:
+      - name: GOMEMLIMIT
+        value: "200MiB"
+    resources:
+      requests:
+        cpu: 50m
+        memory: 160Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+    zitadel:
+      masterkeySecretName: zitadel-masterkey
+      configSecretName: zitadel-db-secret
+      configSecretKey: config-yaml
+      configmapConfig:
+        ExternalDomain: iam-sit.svc.plus
+        ExternalPort: 443
+        ExternalSecure: true
+        TLS:
+          Enabled: false
+        ServicePing:
+          Enabled: false
+        Telemetry:
+          Enabled: false
+        Quotas:
+          Access:
+            Enabled: false
+          Execution:
+            Enabled: false
+        LogStore:
+          Access:
+            Stdout:
+              Enabled: false
+          Execution:
+            Stdout:
+              Enabled: false
+        Instrumentation:
+          Trace:
+            Exporter:
+              Type: "none"
+        Console:
+          PostHog:
+            URL: ""
+            Token: ""
+        Projections:
+          RequeueEvery: 5m
+          MaxParallelTriggers: 2
+        DefaultInstance:
+          Limits:
+            AuditLogRetention: 720h
+          LoginPolicy:
+            AllowRegister: false
+            AllowExternalIdp: false
+        Database:
+          Postgres:
+            Host: postgresql-postgresql.postgresql-sit.svc.cluster.local
+            Port: 5432
+            Database: zitadel
+            MaxOpenConns: 8
+            MaxIdleConns: 2
+            MaxConnLifetime: 30m
+            MaxConnIdleTime: 2m
+            User:
+              Username: zitadel_runtime
+              SSL:
+                Mode: disable
+            Admin:
+              Username: zitadel_admin
+              SSL:
+                Mode: disable
+    service:
+      type: ClusterIP
+      port: 8080
+      protocol: http2
+      appProtocol: kubernetes.io/h2c
+      annotations:
+        traefik.ingress.kubernetes.io/service.serversscheme: h2c
+      scheme: HTTP
+    initJob:
+      enabled: true
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          cpu: 300m
+          memory: 256Mi
+    setupJob:
+      enabled: true
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          cpu: 300m
+          memory: 256Mi
+    cleanupJob:
+      enabled: true
+    login:
+      enabled: true
+      replicaCount: 0
+      image:
+        repository: ghcr.io/zitadel/zitadel-login
+        tag: "v4.19.3@sha256:f4fb0eb8acb474e8abba0698dfb69b8b67e0856f5cda9e787c2c67b8205976f3"
+        pullPolicy: IfNotPresent
+      sessionCookieSecretName: zitadel-login-secrets
+      env:
+        - name: NODE_OPTIONS
+          value: "--max-old-space-size=160"
+        - name: NEXT_TELEMETRY_DISABLED
+          value: "1"
+        - name: NEXT_PUBLIC_BASE_PATH
+          value: "/ui/v2/login"
+      resources:
+        requests:
+          cpu: 25m
+          memory: 128Mi
+        limits:
+          cpu: 300m
+          memory: 256Mi
+      ingress:
+        enabled: false
+    postgresql:
+      enabled: false
+    ingress:
+      enabled: false
+    metrics:
+      enabled: true

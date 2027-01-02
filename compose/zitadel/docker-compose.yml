@@ -5,6 +5,10 @@ services:
     image: ${ZITADEL_IMAGE:?GitOps ZITADEL_IMAGE is required}
     user: "0"
     restart: unless-stopped
+    mem_limit: 256m
+    memswap_limit: 256m
+    environment:
+      GOMEMLIMIT: 200MiB
     # FirstInstance (admin, Login client, PAT path) is read only through
     # --steps; the rendered config file carries it, so pass it to both.
     command: [start-from-init, --config, /etc/zitadel/config.yaml, --steps, /etc/zitadel/config.yaml, --masterkeyFile, /etc/zitadel/masterkey, --tlsMode, disabled]
@@ -31,6 +35,8 @@ services:
     image: ${ZITADEL_LOGIN_IMAGE:?GitOps ZITADEL_LOGIN_IMAGE is required}
     user: "0"
     restart: unless-stopped
+    mem_limit: 256m
+    memswap_limit: 256m
     # Doco-CD loads this project with compose-go, which only supports dotenv
     # env files ("raw" is a Docker Compose CLI extension). The host file is
     # rendered with single-quoted, literal values.
@@ -40,6 +46,8 @@ services:
       ZITADEL_API_URL: http://zitadel:8080
       NEXT_PUBLIC_BASE_PATH: /ui/v2/login
       ZITADEL_SERVICE_USER_TOKEN_FILE: /current-dir/login-client.pat
+      NODE_OPTIONS: "--max-old-space-size=160"
+      NEXT_TELEMETRY_DISABLED: "1"
     ports:
       - "127.0.0.1:19081:3000"
     volumes:
