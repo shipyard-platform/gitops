@@ -33,7 +33,7 @@ spec:
       port: 8080
     fallback:
       kind: TraefikService
-      name: h2c
+      name: zitadel
       namespace: iam-prod
     errors:
       status:
@@ -107,7 +107,7 @@ spec:
       services:
         - name: fluxgate-iam-core-failover
           kind: TraefikService
-    # 3) Stateful OIDC / OAuth2 endpoints -> direct Flagger weighted TraefikService (h2c)
+    # 3) Stateful OIDC / OAuth2 endpoints -> direct Flagger weighted TraefikService zitadel (h2c)
     - match: >-
         Host(`iam.svc.plus`) && (
         PathPrefix(`/oauth/v2`) ||
@@ -117,7 +117,7 @@ spec:
       priority: 240
       services:
         - kind: TraefikService
-          name: h2c
+          name: zitadel
           namespace: iam-prod
     # 4) Admin Console and management APIs restricted to Overlay / cluster CIDR
     - match: >-
@@ -135,7 +135,7 @@ spec:
           namespace: ingress-prod
       services:
         - kind: TraefikService
-          name: h2c
+          name: zitadel
           namespace: iam-prod
   tls:
     secretName: console-tls

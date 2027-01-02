@@ -176,6 +176,21 @@ class TestK3sIamAiGatewayContract(unittest.TestCase):
                     if doc.get("kind") == "HelmRelease":
                         self.assertNotEqual(doc["spec"].get("releaseName"), "zitadel", path)
 
+    def test_zitadel_canary_service_name(self):
+        for cluster, ns in (("sit-k3s-v6", "iam-sit"), ("prod-k3s-v6", "iam-prod")):
+            docs = load_docs(ROOT / f"services/{cluster}/{ns}/canary-zitadel.yaml")
+            canary = next(d for d in docs if d["kind"] == "Canary")
+            svc = canary["spec"]["service"]
+            self.assertEqual(svc["name"], "zitadel", cluster)
+            self.assertEqual(svc["portName"], "h2c", cluster)
+            self.assertEqual(svc["port"], 8080, cluster)
+        text = (ROOT / "services/prod-k3s-v6/iam-prod/ingressroute.yaml").read_text(encoding="utf-8")
+        for doc in load_docs(ROOT / "services/prod-k3s-v6/iam-prod/ingressroute.yaml"):
+            for route in doc.get("spec", {}).get("routes", []):
+                for s in route.get("services", []):
+                    self.assertNotEqual(s.get("name"), "h2c")
+        self.assertNotIn("name: h2c", text)
+
     def test_ai_gateway_unit_contracts(self):
         cases = [
             {
