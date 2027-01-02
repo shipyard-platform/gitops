@@ -61,6 +61,11 @@ properties:
               - vultr
               - ucloud-global
               - grafana
+              - accounts
+              - console
+              - vault
+              - ai-gateway
+              - cloudflare-access
             flows:
               type: array
               minItems: 1
