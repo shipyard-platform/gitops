@@ -1,7 +1,10 @@
-# FluxGate + Flagger Canary + Cloud Run 弹性发布与观测云旁路验证手册
+# FluxGate + Flagger Canary + Cloud Run（Mode A）临时金丝雀验证手册
+
+> **核心交付闭环**：灰度发布时，金丝雀副本先在 `xworktech-canary` **Cloud Run（Mode A）临时验证**，降低对 `prod-k3s-v6` 单节点 VPS 的瞬时资源压力；验证完成（成功/失败/取消）或达到 **1 小时（60 分钟）无条件上限**后立即强制清理 **Cloud Run + Artifact Registry** 资源；验证通过后由 **`prod-k3s-v6` VPS selfhost Primary 始终承载最新可用版本的核心请求流量**。  
+> **可选集成**：第 3 节的观测云（Guance）旁路能力完全**可选（默认关闭，不阻塞灰度）**。
 
 适用集群：`prod-k3s-v6`（单节点 `2 vCPU / 3.8Gi RAM`，可用内存约 `701Mi`，Limit 超卖率 `126.6%`）  
-配套模板：`services/prod-k3s-v6/web-saas-prod/guance-bypass-configmap.example.yaml`（默认未挂载，不影响现网）  
+配套模板：`services/prod-k3s-v6/web-saas-prod/guance-bypass-configmap.example.yaml`（可选，默认未挂载，不影响现网）  
 相关基线：[Cloudflare Workers Paid ($5/mo) 配额告警与 Fluxgate 回退策略](./fluxgate-cf-workers-quota-guardrails.md)
 
 ---
@@ -57,7 +60,7 @@ python3 scripts/verify_canary_cleanup.py \
 
 ---
 
-## 3. 观测云（Guance）旁路验证流程（RUM + `@cloudcare/gfeature-web` 零硬编码）
+## 3. 【可选】观测云（Guance）旁路验证流程（默认关闭，不阻塞灰度）
 
 `prod-k3s-v6` 当前 `observability-prod/datakit` 为 `0/0`，推荐通过 **Public OpenWay**（`site` + `clientToken` + `applicationId`）以旁路模式接入，不引入强制 npm 依赖，不改动构建镜像：
 
