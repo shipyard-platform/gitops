@@ -147,8 +147,6 @@ spec:
           value: "--max-old-space-size=160"
         - name: NEXT_TELEMETRY_DISABLED
           value: "1"
-        - name: NEXT_PUBLIC_BASE_PATH
-          value: "/ui/v2/login"
       resources:
         requests:
           cpu: 25m
