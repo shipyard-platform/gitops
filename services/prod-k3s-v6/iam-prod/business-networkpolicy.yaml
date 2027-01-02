@@ -51,3 +51,14 @@ spec:
           port: 53
         - protocol: TCP
           port: 53
+    # Allow zitadel-setup sidecars (zitadel-machine-pat / zitadel-machinekey) to write login PAT Secret via Kubernetes API
+    - to:
+        - ipBlock:
+            cidr: 10.55.0.1/32
+        - ipBlock:
+            cidr: 10.7.11.78/32
+      ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 6443
