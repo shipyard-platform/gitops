@@ -6,8 +6,14 @@ metadata:
   environment: prod
 spec:
   provider: cloudflare
-  # Declarative source of truth matching live Cloudflare API state as of 2026-12-25.
+  # Declarative source of truth for the xworktech.com Cloudflare edge bot policy.
   # Apply / reconcile only with explicit opt-in; do not silently weaken WAF rules.
+  # 2027-01-02: bot_management below is the DESIRED state (single robots.txt authority =
+  # portal origin src/lib/robotsPolicy.ts). The previous values recorded the live API
+  # state as of 2026-12-25 (is_robots_txt_managed=true, bot_preference_sync_enabled=true,
+  # ai_user=only_on_ad_pages). The live robots.txt on 2027-01-02 still begins with the
+  # Cloudflare managed block (lines 1-78) that contradicts the origin policy, so the
+  # Dashboard switches still need to be changed by hand (see PR description).
   validation:
     production_apply_requires_explicit_opt_in: true
   zone: xworktech.com
@@ -38,18 +44,27 @@ spec:
     fight_mode: false
     ai_bots_protection: disabled
     content_bots_protection: disabled
+    # AI Labyrinth: zone-wide on/off only; Cloudflare exposes no per-User-Agent scope.
+    # It injects nofollow honeypot links and never blocks or challenges, so allowed
+    # search/AI crawlers are not denied. Kept enabled; see expected_behavior.ai_labyrinth.
     crawler_protection: enabled # Cloudflare AI Labyrinth link maze
     ai_training: disabled
     ai_search: disabled
-    ai_user: only_on_ad_pages
+    # Was only_on_ad_pages: with Bot Preference Sync on, this Agent policy made
+    # Cloudflare prepend Disallow: / for Perplexity-User, ChatGPT-User, Google-Agent,
+    # Google-GeminiNotebook, Google-NotebookLM, MistralAI-User, Kimi-User, Amzn-User
+    # and meta-externalfetcher, contradicting the origin Allow rules.
+    ai_user: disabled
     ai_agents:
-      anthropic_agent: disabled
+      # Personal Anthropic agent: block at the edge (strengthens, never weakens, Claude block).
+      anthropic_agent: block
       google_agent: disabled
       instinct: disabled
       muse: disabled
       openai_agent: disabled
-    is_robots_txt_managed: true
-    bot_preference_sync_enabled: true
+    # Managed robots.txt off: portal origin robots.txt is the single authority.
+    is_robots_txt_managed: false
+    bot_preference_sync_enabled: false
     cf_robots_variant: "off"
     ai_bots_migration_opt_out: false
   custom_waf_rulesets:
@@ -68,13 +83,57 @@ spec:
           action: block
           enabled: true
           expression: '(http.request.uri.path ne "/robots.txt" and ((http.user_agent contains "ClaudeBot") or (http.user_agent contains "Claude-SearchBot") or (http.user_agent contains "Claude-User") or (http.user_agent contains "Claude-Agent")))'
+        - description: "Block Anthropic derivative crawlers and unwanted scrapers"
+          action: block
+          enabled: true
+          # anthropic-ai returned HTTP 200 on 2027-01-02 while ClaudeBot/Claude-User/
+          # Claude-Agent/Claude-SearchBot returned 403. /robots.txt stays readable so
+          # compliant crawlers can see the Disallow rules.
+          expression: '(http.request.uri.path ne "/robots.txt" and ((lower(http.user_agent) contains "anthropic") or (http.user_agent contains "Claude-Web") or (lower(http.user_agent) contains "firecrawl")))'
+        - description: "Block scanner probes at the edge (do not reach origin)"
+          action: block
+          enabled: true
+          # On 2027-01-02 these paths returned the Next.js origin 404 (x-powered-by: Next.js),
+          # i.e. they reached the origin. /.env* and /.git/* are prefix matches.
+          expression: '(starts_with(http.request.uri.path, "/.env") or starts_with(http.request.uri.path, "/.git/") or http.request.uri.path eq "/.git" or http.request.uri.path in {"/xmlrpc.php" "/wp-login.php" "/config.json" "/_next/build-manifest.json"})'
+  # Mirrors portal src/lib/robotsPolicy.ts (brand profile) so the edge and origin agree.
+  robots_txt_authority:
+    source: portal src/app/robots.txt/route.ts + src/lib/robotsPolicy.ts
+    cloudflare_managed_prepend: disabled
+    content_signal: "search=yes, ai-input=yes, ai-train=no"
   expected_behavior:
     allow_user_agents:
-      - GPTBot/1.0
-      - OAI-SearchBot/1.0
-      - Googlebot/2.1
+      - Googlebot
+      - Bingbot
+      - Applebot
+      - OAI-SearchBot
+      - ChatGPT-User
+      - GPTBot
+      - PerplexityBot
+      - Perplexity-User
+      - DuckAssistBot
+      - GrokBot
+      - Google-NotebookLM
+      - Google-GeminiNotebook
+      - Google-Agent
+    # Allowed agents are limited only to /admin/, /api/, /internal/, /panel/, /_next/data/.
+    allowed_agent_disallow_paths:
+      - /admin/
+      - /api/
+      - /internal/
+      - /panel/
+      - /_next/data/
     block_user_agents:
       - ClaudeBot
       - Claude-SearchBot
       - Claude-User
       - Claude-Agent
+      - anthropic-ai
+      - Claude-Web
+      - FireCrawl
+      - FirecrawlAgent
+    ai_labyrinth:
+      setting: crawler_protection=enabled
+      scope: zone-wide; no per-User-Agent allow/deny list is available
+      mitigation: false # logs "AI Labyrinth Served" / "AI Labyrinth Crawls"; never blocks
+      review: if Security Events show allowed agents under AI Labyrinth Crawls, set crawler_protection=disabled
