@@ -69,7 +69,7 @@ Create one ZITADEL Project (`svc-plus-platform`) with roles (e.g., `platform:adm
 ## 5. Cloudflare Zero Trust Access (`cloudflare-access`)
 
 1. In ZITADEL Console -> create Web App `cloudflare-access` (Code + Client Secret):
-   - **Redirect URI**: `https://<team-domain>.cloudflareaccess.com/cdn-cgi/access/callback` (default contract: `https://svcplus.cloudflareaccess.com/cdn-cgi/access/callback`).
+   - **Redirect URI**: `https://curly-haze-db75.cloudflareaccess.com/cdn-cgi/access/callback` (active Zero Trust org `auth_domain: curly-haze-db75.cloudflareaccess.com`).
    - **Scopes**: `openid`, `profile`, `email`.
    - Store credentials in `kv/iam/prod/cloudflare-access/workforce/workforce`.
 2. In Cloudflare Zero Trust -> **Settings -> Authentication -> Login methods -> Add new -> OpenID Connect**:

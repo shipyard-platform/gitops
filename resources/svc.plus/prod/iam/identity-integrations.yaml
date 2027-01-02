@@ -77,7 +77,7 @@ spec:
           oidc_supported: true
           capability_evidence_url: https://developers.cloudflare.com/cloudflare-one/identity/idp-integration/generic-oidc/
           redirect_uris:
-            - https://svcplus.cloudflareaccess.com/cdn-cgi/access/callback
+            - https://curly-haze-db75.cloudflareaccess.com/cdn-cgi/access/callback
           role_claim: urn:zitadel:iam:org:project:roles
           vault_ref: kv/iam/prod/cloudflare-access/workforce/workforce
         - purpose: workload
