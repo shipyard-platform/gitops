@@ -52,6 +52,17 @@ spec:
       - 10.54.0.0/24    # prod-k3s-v6-ulhost Pod CIDR
 ---
 apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: iam-root-to-login
+  namespace: ingress-prod
+spec:
+  redirectRegex:
+    regex: "^https?://([^/]+)/?$"
+    replacement: "https://${1}/ui/v2/login"
+    permanent: false
+---
+apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
   name: prod-iam-hybrid
@@ -63,6 +74,16 @@ spec:
   entryPoints:
     - websecure
   routes:
+    # 0) Root path -> redirect to Login V2 UI
+    - match: Host(`iam.svc.plus`) && Path(`/`)
+      kind: Rule
+      priority: 265
+      middlewares:
+        - name: iam-root-to-login
+          namespace: ingress-prod
+      services:
+        - name: fluxgate-iam-login-failover
+          kind: TraefikService
     # 1) Pure frontend static assets + Login V2 -> FluxGate (CF Pages/Worker weight 100 -> K3s -> VPS fallback)
     - match: >-
         Host(`iam.svc.plus`) && (

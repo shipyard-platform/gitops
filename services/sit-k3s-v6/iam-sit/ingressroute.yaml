@@ -12,6 +12,17 @@ spec:
       - 10.42.0.0/16    # K3s Pod CIDR
 ---
 apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: iam-root-to-login
+  namespace: ingress-sit
+spec:
+  redirectRegex:
+    regex: "^https?://([^/]+)/?$"
+    replacement: "https://${1}/ui/v2/login"
+    permanent: false
+---
+apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
   name: sit-iam-routes
@@ -23,6 +34,17 @@ spec:
   entryPoints:
     - websecure
   routes:
+    # 0) Root path -> redirect to Login V2 UI
+    - match: Host(`iam-sit.svc.plus`) && Path(`/`)
+      kind: Rule
+      priority: 265
+      middlewares:
+        - name: iam-root-to-login
+          namespace: ingress-sit
+      services:
+        - kind: TraefikService
+          name: zitadel-login
+          namespace: iam-sit
     # 1) Public Login V2 UI -> Flagger weighted TraefikService
     - match: Host(`iam-sit.svc.plus`) && PathPrefix(`/ui/v2/login`)
       kind: Rule

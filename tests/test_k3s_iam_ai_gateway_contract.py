@@ -155,9 +155,11 @@ class TestK3sIamAiGatewayContract(unittest.TestCase):
             self.assertEqual(cfg["Console"]["PostHog"]["Token"], "")
             self.assertEqual(cfg["DefaultInstance"]["Limits"]["AuditLogRetention"], "720h")
             self.assertFalse(cfg["DefaultInstance"]["LoginPolicy"]["AllowRegister"])
-            self.assertFalse(cfg["DefaultInstance"]["LoginPolicy"]["AllowExternalIdp"])
+            self.assertTrue(cfg["DefaultInstance"]["LoginPolicy"]["AllowExternalIdp"])
             self.assertIn({"name": "GOMEMLIMIT", "value": "200MiB"}, values["env"])
             self.assertIn({"name": "NODE_OPTIONS", "value": "--max-old-space-size=160"}, values["login"]["env"])
+            login_env_names = [e["name"] for e in values["login"]["env"]]
+            self.assertNotIn("NEXT_PUBLIC_BASE_PATH", login_env_names)
             self.assertNotIn("vault-prod", values)
             self.assertNotIn("web-saas", values)
 

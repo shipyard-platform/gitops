@@ -88,7 +88,7 @@ spec:
             AuditLogRetention: 720h
           LoginPolicy:
             AllowRegister: false
-            AllowExternalIdp: false
+            AllowExternalIdp: true
         Database:
           Postgres:
             Host: postgresql-postgresql.postgresql-prod.svc.cluster.local
