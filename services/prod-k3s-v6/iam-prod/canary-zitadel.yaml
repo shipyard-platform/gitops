@@ -18,7 +18,8 @@ spec:
   service:
     port: 8080
     targetPort: 8080
-    name: h2c
+    name: zitadel
+    portName: h2c
     appProtocol: kubernetes.io/h2c
   analysis:
     interval: 20s
