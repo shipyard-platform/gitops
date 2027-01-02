@@ -22,7 +22,7 @@ zones:
           starts_with(http.request.uri.path, "/dashboard") and not starts_with(http.request.uri.path,
           "/referrals") and not starts_with(http.request.uri.path, "/download") and
           not starts_with(http.request.uri.path, "/.well-known/") and not (http.request.uri.path
-          in {"/robots.txt" "/sitemap.xml" "/llms.txt" "/auth.md"}))
+          in {"/robots.txt" "/sitemap.xml" "/llms.txt" "/auth.md" "/yandex_7b30c6223a2ff1e7.html"}))
         action_parameters:
           cache: true
           edge_ttl:
