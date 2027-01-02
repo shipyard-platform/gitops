@@ -9,7 +9,7 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: web-saas-console
-  progressDeadlineSeconds: 300
+  progressDeadlineSeconds: 180
   service:
     port: 80
     targetPort: 8080
@@ -21,9 +21,9 @@ spec:
       - xworktech.com
   analysis:
     interval: 15s
-    threshold: 5
+    threshold: 3
     maxWeight: 50
-    stepWeight: 10
+    stepWeight: 25
     webhooks:
       - name: console-home-auth-pages-probe
         type: pre-rollout
