@@ -22,6 +22,12 @@ class IdentityManifestTest < Minitest::Test
     assert ok, output
   end
 
+  def test_valid_prod_manifest
+    prod = YAML.safe_load(File.read("#{ROOT}/resources/svc.plus/prod/iam/identity-integrations.yaml"))
+    ok, output = validate(prod)
+    assert ok, output
+  end
+
   def test_reject_invalid_contracts
     mutations = {
       missing_provider: ->(d) { d['spec']['integrations'].pop },

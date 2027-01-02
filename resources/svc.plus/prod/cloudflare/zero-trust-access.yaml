@@ -1,0 +1,70 @@
+apiVersion: gitops.svc.plus/v1alpha1
+kind: CloudflareZeroTrustAccess
+metadata:
+  name: svc-plus-zero-trust-access-prod
+  project: svc.plus
+  environment: prod
+spec:
+  provider: cloudflare
+  plan: free
+  # Plaintext topology + non-sensitive Vault KV paths ONLY (zero secrets in Git).
+  # Consumed by:
+  #   - shipyard-platform/iac_modules (Cloudflare Zero Trust Access OIDC IdP, Apps, Service Tokens)
+  #   - shipyard-platform/playbooks (XConnect-Gateway runtime env rendering from Vault KV)
+  validation:
+    production_apply_requires_explicit_opt_in: true
+  account:
+    name: svc-design
+    id: e71be5efb76a6c54f78f008da4404f00
+  zone:
+    name: svc.plus
+    id: bf3427f83a2c52c8285ab3d741a6ee27
+  auth_domain: curly-haze-db75.cloudflareaccess.com
+  identity_providers:
+    - name: zitadel-iam-svc-plus
+      type: oidc
+      issuer: https://iam.svc.plus
+      auth_url: https://iam.svc.plus/oauth/v2/authorize
+      token_url: https://iam.svc.plus/oauth/v2/token
+      certs_url: https://iam.svc.plus/oauth/v2/keys
+      callback_url: https://curly-haze-db75.cloudflareaccess.com/cdn-cgi/access/callback
+      pkce_enabled: true
+      scopes:
+        - openid
+        - profile
+        - email
+      claims:
+        - email
+        - urn:zitadel:iam:org:project:roles
+      vault_ref: kv/data/iam/prod/cloudflare-access/workforce
+      vault_secret_keys:
+        client_id: client_id
+        client_secret: client_secret
+  service_tokens:
+    - name: xconnect-gateway-prod
+      purpose: workload
+      duration: 8760h
+      vault_ref: kv/data/prod/xconnect-gateway/cf-access
+      vault_secret_keys:
+        client_id: CF_ACCESS_CLIENT_ID
+        client_secret: CF_ACCESS_CLIENT_SECRET
+  applications:
+    - name: xconnect-gateway-prod
+      type: self_hosted
+      domain: xconnect-gw.svc.plus
+      session_duration: 12h
+      allowed_idps:
+        - zitadel-iam-svc-plus
+      policies:
+        - name: allow-svc-plus-workforce-oidc
+          decision: allow
+          precedence: 1
+          include:
+            email_domains:
+              - svc.plus
+        - name: allow-xconnect-gateway-service-token
+          decision: non_identity
+          precedence: 2
+          include:
+            service_tokens:
+              - xconnect-gateway-prod

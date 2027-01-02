@@ -6,7 +6,7 @@ manifest="${1:-${repo_root}/resources/svc.plus/uat/iam/identity-integrations.yam
 command -v ruby >/dev/null 2>&1 || { echo "ruby is required" >&2; exit 1; }
 test -f "$manifest" || { echo "IAM manifest not found: $manifest" >&2; exit 1; }
 
-MANIFEST="$manifest" ruby <<'RUBY'
+MANIFEST="$manifest" ruby --disable-gems <<'RUBY'
 require "yaml"
 require "uri"
 
@@ -37,8 +37,21 @@ keys!(spec, %w[issuer integrations])
 https!(spec.fetch("issuer"))
 integrations = spec.fetch("integrations")
 fail "integrations must be an array" unless integrations.is_a?(Array)
-expected = %w[gcp aws linode vultr ucloud-global grafana]
-fail "providers must be exactly #{expected.join(', ')}" unless integrations.map { |item| item.fetch("provider") }.sort == expected.sort
+required_providers = %w[gcp aws linode vultr ucloud-global grafana]
+allowed_providers = required_providers + %w[accounts console vault ai-gateway cloudflare-access]
+providers = integrations.map { |item| item.fetch("provider") }
+fail "duplicate provider" unless providers.uniq.length == providers.length
+unknown_providers = providers - allowed_providers
+fail "unknown providers: #{unknown_providers.join(', ')}" unless unknown_providers.empty?
+missing_providers = required_providers - providers
+fail "missing required providers: #{missing_providers.join(', ')}" unless missing_providers.empty?
+
+expected_purposes_by_provider = {
+  "grafana" => %w[application],
+  "accounts" => %w[application],
+  "console" => %w[application],
+  "ai-gateway" => %w[workload],
+}
 
 integrations.each do |integration|
   keys!(integration, %w[name provider flows])
@@ -46,7 +59,7 @@ integrations.each do |integration|
   flows = integration.fetch("flows")
   fail "flows must be a nonempty array" unless flows.is_a?(Array) && !flows.empty?
   purposes = flows.map { |f| f.fetch("purpose") }
-  expected_purposes = integration["provider"] == "grafana" ? %w[application] : %w[workforce workload]
+  expected_purposes = expected_purposes_by_provider.fetch(integration["provider"], %w[workforce workload])
   fail "missing, duplicate or inappropriate purpose" unless purposes.sort == expected_purposes.sort
   integration.fetch("flows").each do |flow|
     keys!(flow, %w[purpose protocol oidc_supported capability_evidence_url vault_ref], %w[selection_reason redirect_uris role_claim])
