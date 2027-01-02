@@ -1,0 +1,107 @@
+apiVersion: gitops.svc.plus/v1alpha1
+kind: MacOSCLIAuthProfileSet
+metadata:
+  name: svc-plus-macos-cli-profiles-prod
+  project: svc.plus
+  environment: prod
+spec:
+  # Plaintext topology + non-sensitive Vault KV / STS path references ONLY (zero secrets in Git).
+  # Consumed by shipyard-platform/playbooks (bootstrap_macos_iam_cli.yml / iam-cli wrapper).
+  issuer: https://iam.svc.plus
+  vault_addr: https://vault.svc.plus
+  vault_oidc_mount: zitadel-oidc
+  vault_oidc_role: zitadel-oidc-platform-admin
+  vault_oidc_callback_uri: http://localhost:8250/oidc/callback
+  cloudflare_access_team_domain: curly-haze-db75.cloudflareaccess.com
+  profiles:
+    - name: vault
+      cli: vault
+      install_status: installed
+      auth_mode: oidc-direct
+      vault_mount: zitadel-oidc
+      vault_role: zitadel-oidc-platform-admin
+      notes: Primary macOS CLI hub via `vault login -method=oidc -path=zitadel-oidc role=zitadel-oidc-platform-admin`.
+    - name: gcloud
+      cli: gcloud
+      install_status: installed
+      auth_mode: oidc-wif-or-vault-gcp
+      vault_engine_path: gcp/token/platform-admin
+      env_mapping:
+        CLOUDSDK_AUTH_ACCESS_TOKEN: token
+      notes: Short-lived GCP OAuth2 access token minted via Vault GCP secrets engine or GCP Workforce/Workload OIDC federation.
+    - name: aws
+      cli: aws
+      install_status: installed
+      auth_mode: vault-sts
+      vault_engine_path: aws/sts/platform-admin
+      env_mapping:
+        AWS_ACCESS_KEY_ID: access_key
+        AWS_SECRET_ACCESS_KEY: secret_key
+        AWS_SESSION_TOKEN: security_token
+      notes: Short-lived AWS STS credentials minted via Vault AWS STS or ZITADEL OIDC AssumeRoleWithWebIdentity.
+    - name: kubectl
+      cli: kubectl
+      install_status: installed
+      auth_mode: oidc-or-vault-kv
+      vault_ref: kv/data/prod/k3s/prod-k3s-v6/kubeconfig
+      notes: Cluster admin access via Overlay + kubelogin OIDC (https://iam.svc.plus) or ephemeral Vault-backed kubeconfig.
+    - name: cf
+      cli: cf
+      install_status: installed
+      auth_mode: vault-kv-ephemeral
+      vault_ref: kv/data/CICD/prod/cloudflare
+      env_mapping:
+        CLOUDFLARE_API_TOKEN: api_token
+      notes: Ephemeral scoped Cloudflare API token injected into child process env only (never written to disk).
+    - name: wrangler
+      cli: wrangler
+      install_status: installed
+      auth_mode: vault-kv-ephemeral
+      vault_ref: kv/data/CICD/prod/cloudflare
+      env_mapping:
+        CLOUDFLARE_API_TOKEN: api_token
+        CLOUDFLARE_ACCOUNT_ID: account_id
+      notes: Ephemeral Cloudflare Workers/Pages token injected into child process env only.
+    - name: cloudflared
+      cli: cloudflared
+      install_status: optional-brew
+      auth_mode: cloudflare-access-oidc
+      cloudflare_access_team_domain: curly-haze-db75.cloudflareaccess.com
+      notes: Workforce CLI login via `cloudflared access login https://<hostname>` backed by ZITADEL Generic OIDC IdP.
+    - name: gh
+      cli: gh
+      install_status: installed
+      auth_mode: passkey-device-oauth-or-vault-kv
+      vault_ref: kv/data/CICD/prod/github
+      notes: Human sessions use Passkey + MFA via `gh auth login`; CI workloads use GitHub Actions OIDC JWT rather than static PATs.
+    - name: linode-cli
+      cli: linode-cli
+      install_status: installed
+      auth_mode: vault-kv-ephemeral
+      vault_ref: kv/data/CICD/prod/akamai-cloud/linode
+      env_mapping:
+        LINODE_CLI_TOKEN: api_token
+      notes: Ephemeral Linode API token injected into child process env only (workforce console SSO is SAML-only).
+    - name: vultr-cli
+      cli: vultr-cli
+      install_status: optional-brew
+      auth_mode: vault-kv-ephemeral
+      vault_ref: kv/data/CICD/prod/vultr
+      env_mapping:
+        VULTR_API_KEY: api_key
+      notes: Ephemeral Vultr API key injected into child process env only (console SSO uses ZITADEL OIDC).
+    - name: ucloud
+      cli: ucloud
+      install_status: optional-brew
+      auth_mode: vault-kv-ephemeral
+      vault_ref: kv/data/CICD/prod/ucloud/project
+      env_mapping:
+        UCLOUD_PUBLIC_KEY: public_key
+        UCLOUD_PRIVATE_KEY: private_key
+      notes: Ephemeral UCloud Global API keys injected into child process env only (console SSO is SAML-only).
+    - name: terraform
+      cli: terraform
+      install_status: installed
+      auth_mode: vault-sts-and-kv-ephemeral
+      vault_ref: kv/data/CICD/prod/terraform
+      notes: Consumes ephemeral provider credentials via `iam-cli exec` subshell or Vault Terraform provider; zero plaintext tfvars secrets.

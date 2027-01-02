@@ -126,7 +126,24 @@ All OIDC-First IAM and Cloudflare Zero Trust Access configurations strictly foll
 
 ---
 
-## 9. Validation
+## 9. macOS CLI Unified Login (`iam.svc.plus` OIDC + Vault CLI Hub)
+
+Local macOS operator workstations use **Vault OIDC CLI as the single authentication hub** declared in [resources/svc.plus/prod/iam/macos-cli-profiles.yaml](../resources/svc.plus/prod/iam/macos-cli-profiles.yaml) and provisioned by `shipyard-platform/playbooks` (`bootstrap_macos_iam_cli.yml` -> `~/.local/bin/iam-cli`):
+
+1. **Single Human Login**:
+   - `iam-cli login` runs `vault login -method=oidc -path=zitadel-oidc role=zitadel-oidc-platform-admin` (redirecting through `https://iam.svc.plus` back to `http://localhost:8250/oidc/callback`).
+   - Vault issues a short-lived human token (`1h` TTL, `4h` max TTL) bound to `actor_type=human` and `roles=platform:admin`.
+2. **Zero-Disk-Secret Subshell Execution**:
+   - `iam-cli exec <provider> -- <cmd...>` fetches short-lived Vault STS/GCP tokens (`aws/sts/platform-admin`, `gcp/token/platform-admin`) or ephemeral KV v2 API tokens (`cf`, `wrangler`, `linode-cli`, `vultr-cli`, `ucloud`, `terraform`) into the child process environment **only**.
+   - Secrets are **never** written to `~/.zshrc`, `~/.aws/credentials`, `~/.config/`, or `state.json`, and are never printed to stdout/stderr.
+3. **Cloudflare Zero Trust Access CLI**:
+   - `iam-cli cf-login <hostname>` invokes `cloudflared access login https://<hostname>` against `curly-haze-db75.cloudflareaccess.com`, federating through ZITADEL Generic OIDC.
+4. **Status & Hygiene Check**:
+   - `iam-cli status` reports installed vs optional CLIs and remaining Vault token TTL without printing token values.
+
+---
+
+## 10. Validation
 
 ```sh
 bash scripts/validate-iam-integrations.sh resources/svc.plus/uat/iam/identity-integrations.yaml
