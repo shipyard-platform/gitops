@@ -19,3 +19,4 @@ resources:
   - web-saas-kustomization.yaml
   - iam-kustomization.yaml
   - ai-gateway-kustomization.yaml
+  - flagd-kustomization.yaml

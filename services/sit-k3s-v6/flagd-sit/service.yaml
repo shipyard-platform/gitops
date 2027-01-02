@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: flagd
+  namespace: flagd-sit
+  labels:
+    app.kubernetes.io/name: flagd
+    platform.svc.plus/cluster: sit-k3s-v6
+    platform.svc.plus/environment: sit
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: flagd
+  ports:
+    - name: ofrep
+      port: 8016
+      targetPort: ofrep
+      protocol: TCP
+    - name: grpc
+      port: 8013
+      targetPort: grpc
+      protocol: TCP
+    - name: metrics
+      port: 8014
+      targetPort: metrics
+      protocol: TCP
