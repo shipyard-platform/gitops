@@ -104,7 +104,29 @@ Some SaaS control planes gate SSO/OIDC behind Enterprise tiers and are intention
 
 ---
 
-## 8. Validation
+## 8. 3-Repository Ownership & Vault KV Path Boundary
+
+All OIDC-First IAM and Cloudflare Zero Trust Access configurations strictly follow the `shipyard-platform` 3-repo ownership contract (zero secrets in Git, zero hardcoded environments in execution layers):
+
+| Repository | Responsibility | Inputs / Outputs |
+| --- | --- | --- |
+| `shipyard-platform/gitops` | Plaintext desired topology + non-sensitive Vault KV paths ONLY | `resources/svc.plus/prod/iam/identity-integrations.yaml`, `resources/svc.plus/prod/cloudflare/zero-trust-access.yaml`, `security/vault/roles/*.yaml` |
+| `shipyard-platform/iac_modules` | Reusable Terraform/OpenTofu modules for Cloudflare Zero Trust Access (Free) OIDC IdP, Access Apps, Policies, and Service Tokens | Reads GitOps plaintext YAML via variables; reads/writes sensitive OIDC client secrets & service tokens strictly via Vault KV paths |
+| `shipyard-platform/playbooks` | Ansible host/cluster runtime execution for XConnect-Gateway CF Access env rendering (`0600` `EnvironmentFile`, `no_log: true`, never `state.json`) & Vault ZITADEL OIDC/JWT auth mount application | Reads GitOps declarations + fetches secrets at runtime from Vault KV paths |
+| `ai-workspace-xstream/XConnect-Gateway` | Pure Go binary capability (optional outbound CF Access Service Token headers & inbound CF Access RS256 JWT verifier middleware) | Consumes runtime `XCONNECT_CF_ACCESS_*` env vars rendered by Playbooks (zero hardcoded domains/secrets) |
+
+### Canonical Vault KV v2 Path Alignment (`prod`)
+
+| Consumer | Vault KV v2 Path (`kv/data/...`) | Expected Secret Keys (never committed to Git) |
+| --- | --- | --- |
+| Cloudflare Zero Trust Access Generic OIDC IdP (`iam.svc.plus`) | `kv/data/iam/prod/cloudflare-access/workforce` | `client_id`, `client_secret` |
+| XConnect-Gateway CF Access Service Token | `kv/data/prod/xconnect-gateway/cf-access` | `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` |
+| Vault Workforce OIDC (`auth/zitadel-oidc`) | `kv/data/iam/prod/vault/workforce/workforce` | `client_id`, `client_secret` |
+| Accounts / Console / Grafana OIDC Apps | `kv/data/iam/prod/<app>/application/application` | `client_id`, `client_secret` |
+
+---
+
+## 9. Validation
 
 ```sh
 bash scripts/validate-iam-integrations.sh resources/svc.plus/uat/iam/identity-integrations.yaml
