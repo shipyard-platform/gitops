@@ -8,7 +8,7 @@
 
 ## 1. FluxGate + Flagger Canary + Cloud Run Mode A 端到端流程
 
-1. **不可变镜像分发**：由 `shipyard-kit/distribution`（`catalog/canary-images.yaml` / `mirror-canary-image.yml`）将 `ghcr.io/shipyard-kit/<svc>:sha-...` 同步至 `asia-northeast1-docker.pkg.dev/xworktech/serverless/<svc>`（严禁 `:latest`）。
+1. **不可变镜像分发**：由 `shipyard-kit/distribution`（`catalog/canary-images.yaml` / `mirror-canary-image.yml`）将 `ghcr.io/shipyard-kit/<svc>:sha-...` 同步至 `asia-northeast1-docker.pkg.dev/xworktech-canary/serverless/<svc>`（严禁 `:latest`）。
 2. **Mode A 弹性预晋级实例**：调用 `shipyard-kit/.github/.github/workflows/reusable-canary-offload.yml` 部署 `canary-<svc>-<shortid>`（`minScale=0`, `maxScale=1`, `DB_MAX_OPEN_CONNS=2`, `DB_MAX_IDLE_CONNS=1`）。
    - `billing-service` 使用 `BILLING_INGEST_MODE=disabled`（已原生支持，自动关闭 exporter pull、snapshot push 与后台 FinOps/欠费暂停 syncer）。
 3. **无副作用六大链路探测**：运行 `templates/flagger/six-chain-canary-checks.yaml`（仅 `200`/`400`/`401` 只读或 fail-closed 探针）。
@@ -25,7 +25,7 @@
 ```bash
 kubectl -n web-saas-prod get canary -o json > /tmp/canaries.json
 kubectl -n web-saas-prod get deploy -o json > /tmp/deployments.json
-gcloud run services list --project=xworktech --region=asia-northeast1 --format=json > /tmp/cloudrun.json
+gcloud run services list --project=xworktech-canary --region=asia-northeast1 --format=json > /tmp/cloudrun.json
 
 python3 scripts/verify_canary_cleanup.py \
   --canaries-json /tmp/canaries.json \
